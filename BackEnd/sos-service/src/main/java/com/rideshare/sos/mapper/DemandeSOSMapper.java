@@ -23,7 +23,10 @@ public final class DemandeSOSMapper {
         return d;
     }
 
-    public static void updateEntity(DemandeSOS d, DemandeSOSUpdateRequest r) {
+    public static void updateEntity(
+            DemandeSOS d,
+            DemandeSOSUpdateRequest r
+    ) {
         d.setTypePanne(r.typePanne());
         d.setNiveauUrgence(r.niveauUrgence());
         d.setPosition(GeometryUtils.toPoint(r.position()));
@@ -33,10 +36,19 @@ public final class DemandeSOSMapper {
 
     public static DemandeSOSResponse toResponse(DemandeSOS d) {
         return new DemandeSOSResponse(
-                d.getId(), d.getIdChauffeur(), d.getIdCourseRef(),
-                d.getTypePanne(), d.getNiveauUrgence(),
+                d.getId(),
+                d.getIdChauffeur(),
+                d.getIdCourseRef(),
+                d.getTypePanne(),
+                d.getNiveauUrgence(),
                 GeometryUtils.toDto(d.getPosition()),
-                d.getStatut(), d.getIdMecanicien(),
-                d.getDateCreation(), d.getDateAssignation(), d.getDateCloture());
+                d.getStatut(),
+                d.getIdMecanicien(),
+                d.getCoutEstime(),
+                d.getDureeEstimeeMinutes(),
+                d.getDateCreation(),
+                d.getDateAssignation(),
+                d.getDateCloture()
+        );
     }
 }
