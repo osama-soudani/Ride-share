@@ -6,6 +6,7 @@ import com.rideshare.sos.entity.enums.TypePanne;
 import jakarta.persistence.*;
 import org.locationtech.jts.geom.Point;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -20,11 +21,9 @@ public class DemandeSOS {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Logical reference to the driver in user-service (MongoDB ObjectId). */
     @Column(name = "id_chauffeur", nullable = false, length = 24)
     private String idChauffeur;
 
-    /** Logical reference to the RideShare journey (MongoDB ObjectId). */
     @Column(name = "id_course_ref", nullable = false, length = 24)
     private String idCourseRef;
 
@@ -36,7 +35,6 @@ public class DemandeSOS {
     @Column(name = "niveau_urgence", nullable = false, length = 20)
     private NiveauUrgence niveauUrgence;
 
-    /** Where the vehicle broke down. PostGIS point, SRID 4326. */
     @Column(nullable = false, columnDefinition = "geometry(Point,4326)")
     private Point position;
 
@@ -44,9 +42,15 @@ public class DemandeSOS {
     @Column(nullable = false, length = 20)
     private StatutDemandeSOS statut = StatutDemandeSOS.EN_ATTENTE;
 
-    /** Plain id of the assigned Mecanicien (no foreign key). Null until assigned. */
     @Column(name = "id_mecanicien")
     private Long idMecanicien;
+
+    // ML prediction saved when the driver requests an estimation.
+    @Column(name = "cout_estime", precision = 10, scale = 2)
+    private BigDecimal coutEstime;
+
+    @Column(name = "duree_estimee_minutes")
+    private Integer dureeEstimeeMinutes;
 
     @Column(name = "date_creation", nullable = false, updatable = false)
     private Instant dateCreation;
@@ -93,6 +97,14 @@ public class DemandeSOS {
 
     public Long getIdMecanicien() { return idMecanicien; }
     public void setIdMecanicien(Long idMecanicien) { this.idMecanicien = idMecanicien; }
+
+    public BigDecimal getCoutEstime() { return coutEstime; }
+    public void setCoutEstime(BigDecimal coutEstime) { this.coutEstime = coutEstime; }
+
+    public Integer getDureeEstimeeMinutes() { return dureeEstimeeMinutes; }
+    public void setDureeEstimeeMinutes(Integer dureeEstimeeMinutes) {
+        this.dureeEstimeeMinutes = dureeEstimeeMinutes;
+    }
 
     public Instant getDateCreation() { return dateCreation; }
     public void setDateCreation(Instant dateCreation) { this.dateCreation = dateCreation; }
