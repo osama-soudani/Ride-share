@@ -1,0 +1,32 @@
+-- =====================================================================
+-- offreTrajet (MySQL, database "offreTrajet") — NO SEED DATA YET.
+--
+-- The offreTrajet module currently contains only OffreTrajetApplication:
+-- there is no entity/table and no REST endpoint to seed against. The
+-- front-end /trajets page is a placeholder for the same reason.
+--
+-- Once you design the entity (e.g. OffreTrajet: depart, destination, date,
+-- prix, placesDisponibles, idChauffeur), let Hibernate create the table
+-- (spring.jpa.hibernate.ddl-auto=update) and adapt this file to the real
+-- table/column names. A plausible starting schema is kept below, fully
+-- commented out on purpose so running this file does nothing harmful:
+--
+-- CREATE TABLE IF NOT EXISTS offre_trajet (
+--   id BIGINT AUTO_INCREMENT PRIMARY KEY,
+--   ville_depart VARCHAR(100) NOT NULL,
+--   ville_destination VARCHAR(100) NOT NULL,
+--   date_depart DATETIME NOT NULL,
+--   prix DECIMAL(10,2) NOT NULL,
+--   places_disponibles INT NOT NULL,
+--   id_chauffeur VARCHAR(24) NOT NULL,
+--   date_creation DATETIME NOT NULL
+-- );
+--
+-- INSERT INTO offre_trajet (ville_depart, ville_destination, date_depart, prix, places_disponibles, id_chauffeur, date_creation) VALUES
+--   ('Tunis', 'Sfax',   '2025-12-20 07:00:00', 35.00, 3, '665f1c2e8b3a4d0012ab34c3', NOW()),
+--   ('Tunis', 'Sousse', '2025-12-21 08:30:00', 25.00, 2, '665f1c2e8b3a4d0012ab34c4', NOW()),
+--   ('Sfax',  'Tunis',  '2025-12-22 06:15:00', 35.00, 4, '665f1c2e8b3a4d0012ab34c5', NOW());
+-- =====================================================================
+
+USE offreTrajet;
+SELECT 'offreTrajet: no tables to seed yet (see comments above).' AS info;

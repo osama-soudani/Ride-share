@@ -1,0 +1,49 @@
+<div class="page">
+  <section class="hero">
+    <div class="hero-text">
+      <h1>
+        @if (auth.authenticated()) {
+          Bonjour, {{ auth.username() }} 👋
+        } @else {
+          Bienvenue sur RideShare
+        }
+      </h1>
+      <p class="hero-sub">Courses, dépannage SOS et paiements — tout au même endroit.</p>
+      @if (auth.authenticated()) {
+        <p class="hero-status">
+          @if (auth.userId()) { <code>sub: {{ auth.userId() }}</code> }
+          @if (auth.roles().length) { <span class="hero-roles">{{ auth.roles().join(' · ') }}</span> }
+        </p>
+      } @else if (auth.devMode()) {
+        <p class="hero-status">Mode dev : Keycloak injoignable, accès anonyme (le payment-service doit tourner avec le profil <code>dev</code>).</p>
+      } @else {
+        <p class="hero-status">Non connecté — <a href="javascript:void(0)" (click)="auth.login()">se connecter</a> pour accéder aux services protégés.</p>
+      }
+    </div>
+    <mat-icon class="hero-icon">directions_car</mat-icon>
+  </section>
+
+  <div class="dashboard-grid">
+    @for (card of visibleCards; track card.link) {
+      <mat-card class="dashboard-card" [routerLink]="card.link" appearance="outlined">
+        <mat-card-header>
+          <span mat-card-avatar class="card-icon"><mat-icon>{{ card.icon }}</mat-icon></span>
+          <mat-card-title>{{ card.title }}</mat-card-title>
+          <mat-card-subtitle>{{ card.service }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <p>{{ card.description }}</p>
+          <span class="card-cta">Ouvrir <mat-icon>arrow_forward</mat-icon></span>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+
+  <mat-card appearance="outlined" class="mt-16">
+    <mat-card-header><mat-card-title>Routage (via ApiGateway :8086)</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <p><code>/api/ride-requests</code> · <code>/api/trajet</code> · <code>/api/sos</code> · <code>/api/payment</code> · <code>/api/rating</code></p>
+      <p class="hint">Le frontend appelle toujours l’ApiGateway ; les préfixes sont réécrits (RewritePath) vers les chemins internes de chaque service.</p>
+    </mat-card-content>
+  </mat-card>
+</div>

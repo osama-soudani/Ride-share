@@ -1,4 +1,45 @@
-<header><h1>RideShare — Demandes de course</h1></header>
-<main>
-  <router-outlet />
-</main>
+<mat-sidenav-container class="shell">
+  <mat-sidenav mode="side" opened class="sidenav">
+    <mat-toolbar color="primary">
+      <div class="brand">
+        <span class="brand-badge"><mat-icon>directions_car</mat-icon></span>
+        <span class="brand-text">
+          <span class="brand-name">RideShare</span>
+          <span class="brand-tag">ESPRIT · RIDES</span>
+        </span>
+      </div>
+    </mat-toolbar>
+    <p class="nav-label">MENU</p>
+    <mat-nav-list>
+      @for (item of visibleNav(); track item.link) {
+        <a mat-list-item [routerLink]="item.link" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: item.link === '/' }">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle style="color: white;">{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="top-toolbar">
+      <span class="app-title">RideShare</span>
+      <span class="app-subtitle">Courses · SOS · Paiements · Évaluations</span>
+      <span class="spacer"></span>
+      @if (auth.devMode()) {
+        <mat-chip>Mode dev — Keycloak injoignable</mat-chip>
+      } @else if (auth.authenticated()) {
+        <span class="toolbar-username">{{ auth.username() }}</span>
+        @for (role of auth.roles(); track role) {
+          <mat-chip class="role-chip">{{ role }}</mat-chip>
+        }
+        <button mat-icon-button (click)="auth.logout()" matTooltip="Se déconnecter">
+          <mat-icon>logout</mat-icon>
+        </button>
+      } @else {
+        <button mat-button (click)="auth.login()">Se connecter</button>
+        <button mat-flat-button color="primary" (click)="auth.register()">Créer un compte</button>
+      }
+    </mat-toolbar>
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>

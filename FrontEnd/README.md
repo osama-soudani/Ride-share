@@ -1,59 +1,105 @@
-# RideShare
+# RideShare — Frontend Angular (microservices)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.30.
+Angular 21 + Angular Material, Keycloak (Authorization Code + PKCE) via `keycloak-js`,
+talking to the Spring Cloud ApiGateway. One feature folder per backend service:
 
-## Development server
+| Page (route) | Backend service | Gateway prefix | Port |
+|---|---|---|---|
+| `/courses` | demandeCourse (`/api/ride-requests`) | `/api/ride-requests` (lb Eureka) | 8091* |
+| `/trajets` | offreTrajet — **placeholder, no controllers yet** | `/api/trajet` | 8089 |
+| `/sos/demandes`, `/sos/mecaniciens`, `/sos/interventions` | sos-service (`/api/demandes-sos`, `/api/mecaniciens`, `/api/interventions`, `/api/ml`, `/api/anomalies`) | `/api/sos` → rewrite `/api` | 8090 |
+| `/payment` | payment-service (`/api/payments`) | `/api/payment` → rewrite `/api/payments` | 8085 |
+| `/rating/evaluations`, `/rating/signalements` | ratingService (`/api/evaluations`, `/api/signalements`) | `/api/rating` → rewrite `/api` | 8087 |
+| _(dashboard)_ | — | — | — |
 
-To start a local development server, run:
+\* demandeCourse was moved from 8090 → **8091** (sos-service already used 8090).
+The ApiGateway routes now use `RewritePath` so the prefixes above match each
+service's internal paths (legacy `/SOS`, `/rating`, `/payment`, `/trajet` prefixes still work).
 
-```bash
-ng serve
-```
+## Run everything
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Backends must be up first (each needs its DB): Eureka `8761`, payment `8085` (PostgreSQL),
+rating `8087` (MongoDB), offreTrajet `8089` (MySQL), sos `8090` (PostgreSQL),
+demandeCourse `8091` (MongoDB), ApiGateway `8086`. In dev, `proxy.conf.json` forwards `/api` → `http://localhost:8086`.
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+### 1. Keycloak
 
 ```bash
-ng build
+docker compose -f keycloak/docker-compose.yml up -d
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Imports realm `rideshare`, public client `rideshare-frontend`
+(redirect `http://localhost:4200/*`), realm roles `ADMIN`, `CHAUFFEUR`, `PASSAGER`, `MECANICIEN`,
+and dev users (password = username): `admin`, `chauffeur`, `passager`, `mecanicien`.
+Admin console: http://localhost:8080 (admin/admin).
 
-## Running unit tests
+The frontend config lives in `src/environments/environment.ts`
+(`keycloak.url/realm/clientId`, `apiUrl`). payment-service validates JWTs against
+`http://localhost:8080/realms/rideshare` by default — run it **without** the `dev` profile
+to enforce auth, or with `--spring.profiles.active=dev` for no-JWT local testing.
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+> **Dev fallback:** if Keycloak is unreachable at startup, the app shows a
+> “Mode dev” chip, guards pass, and no token is sent — handy to test the
+> non-secured services. Use the backend `dev` profile for payment in that case.
+
+### 2. Frontend
+
+```powershell
+npm.cmd install
+npm.cmd start        # ng serve --proxy-config proxy.conf.json  -> http://localhost:4200
+```
+
+On PowerShell, `npm` may be blocked by the execution policy — use `npm.cmd`.
+
+### Build / test
 
 ```bash
-ng test
+npm.cmd run build
+npm.cmd test
 ```
 
-## Running end-to-end tests
+## Auth model
 
-For end-to-end (e2e) testing, run:
+- `AuthService` (`src/app/core/auth/auth.service.ts`) wraps keycloak-js: `check-sso` init (silent-check file in `public/silent-check-sso.html`), signals for `authenticated/userId/username/roles`, login/register/logout.
+- `authInterceptor` refreshes the token if expiring and sends `Authorization: Bearer …` on `/api` calls; a 401 redirects to login.
+- `authGuard` / `roleGuard([...])` protect routes; the sidenav shows only the entries the current realm roles may open (ADMIN sees everything).
 
-```bash
-ng e2e
+## Known backend mismatches (frontend works around, documented in the forms)
+
+- **IDs:** payment uses UUIDs (`driverId` = Keycloak `sub` — pre-filled in the payment page);
+  rating/SOS/demandeCourse expect Mongo ObjectIds (24 hex) or ≤24-char strings. The forms validate these and say so.
+- **Solde update:** `SoldeResponse` exposes no solde `id`, so the UI uses `driverId` as the `soldeId` path variable for PUT/DELETE — may need a backend fix if the entity id differs.
+- **offreTrajet** has no REST endpoints yet: `/trajets` is a placeholder page (no HTTP calls) ready to wire under `/api/trajet/**`.
+- Other services have no security configured yet; the token is sent anyway and will be enforced once they add the OAuth2 resource-server config (copy payment-service's `SecurityConfig`).
+
+## Structure
+
+Every component follows the same readable trio — no inline templates:
+
+```
+<name>.ts     logic, form, service calls, Material imports
+<name>.html   templateUrl markup
+<name>.css    styleUrl component styles
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+```
+src/styles.css             global ride-hailing theme (Uber-style ink/green palette,
+                           --mat-sys-* token overrides, page headers, tables, badges)
+src/app/app.ts/.html/.css  dark sidebar shell + top toolbar
+src/app/core/auth          Keycloak service, guard, HTTP interceptor, ROLES
+src/app/core/models        Spring Page<T>
+src/app/core/utils         apiErrorMessage (ProblemDetail / validation errors)
+src/app/shared             ConfirmDialog (.ts/.html/.css)
+src/app/features/
+  dashboard/  trajet/       pages (dashboard hero, trajet placeholder)
+  rides/                    demandeCourse: models/, services/, pages/
+  rating/                   models/, services/, pages/, dialogs/ (one dialog per file)
+  payment/                  models/, services/, pages/, dialogs/ (solde/recharge/commission)
+  sos/                      models/, services/, pages/, dialogs/ (demande/mécanicien/
+                            intervention/detail + sos-form-utils.ts shared helpers)
+```
 
-## Additional Resources
+## Seed data
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Dummy/demo data for every database lives in `../BackEnd/seed/` (Mongo + PostgreSQL scripts,
+idempotent, shared demo ids across services) — see `BackEnd/seed/README.md` for run order.

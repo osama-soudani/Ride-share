@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>Demande SOS #{{ d.id }} — <span class="badge" [class]="d.statut">{{ d.statut }}</span></h2>
+<mat-dialog-content>
+  <p>
+    Chauffeur <code>{{ d.idChauffeur }}</code> · Course <code>{{ d.idCourseRef }}</code> · {{ d.typePanne }} ·
+    Urgence <span class="badge" [class]="d.niveauUrgence">{{ d.niveauUrgence }}</span><br />
+    Position : {{ d.position.latitude }}, {{ d.position.longitude }}
+    @if (d.idMecanicien) { · Mécanicien #{{ d.idMecanicien }} }
+    @if (d.coutEstime) { · Coût estimé : {{ d.coutEstime }} TND }
+    @if (d.dureeEstimeeMinutes) { · Durée estimée : {{ d.dureeEstimeeMinutes }} min }
+  </p>
+  @if (erreur()) { <mat-error>{{ erreur() }}</mat-error> }
+  @if (estimation(); as est) {
+    <p><strong>Estimation ML :</strong> {{ est.estimatedCost }} TND · {{ est.estimatedDuration }} min</p>
+  }
+
+  <h3>Mécaniciens proches</h3>
+  <div class="actions-cell"><button mat-stroked-button (click)="chargerProches()">Charger les candidats</button></div>
+  @for (c of candidats(); track c.idMecanicien) {
+    <p class="candidate-row">
+      <span><strong>{{ c.nom }}</strong> — {{ c.distanceKm | number: '1.1-1' }} km · {{ c.telephone }} · {{ c.specialites.join(', ') }}</span>
+      <button mat-flat-button color="primary" [disabled]="d.statut !== 'EN_ATTENTE'" (click)="assigner(c.idMecanicien)">Assigner</button>
+    </p>
+  } @empty {
+    @if (prochesCharges()) { <p class="hint">Aucun candidat (actif, disponible, bonne spécialité, dans rayon).</p> }
+  }
+
+  <h3>Clôture</h3>
+  @if (d.statut === 'ASSIGNEE') {
+    <form [formGroup]="terminerForm" (ngSubmit)="terminer()" class="form-grid">
+      <mat-form-field appearance="outline"><mat-label>Diagnostic</mat-label><textarea matInput rows="2" formControlName="diagnostic"></textarea></mat-form-field>
+      <mat-form-field appearance="outline"><mat-label>Pièces remplacées (virgules)</mat-label><input matInput formControlName="pieces" /></mat-form-field>
+      <div class="two-cols">
+        <mat-form-field appearance="outline"><mat-label>Durée (min)</mat-label><input matInput type="number" formControlName="dureeMinutes" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Coût final (TND)</mat-label><input matInput type="number" step="0.01" formControlName="coutFinal" /></mat-form-field>
+      </div>
+      <div class="two-cols">
+        <mat-form-field appearance="outline"><mat-label>Date début</mat-label><input matInput type="datetime-local" formControlName="dateDebut" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Date fin</mat-label><input matInput type="datetime-local" formControlName="dateFin" /></mat-form-field>
+      </div>
+      <button mat-flat-button color="primary" type="submit" [disabled]="terminerForm.invalid">Terminer l’intervention</button>
+    </form>
+  } @else {
+    <p class="hint">« Terminer » n’est possible que pour une demande ASSIGNEE.</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-stroked-button (click)="estimer()">Estimer (ML)</button>
+  @if (d.statut === 'EN_ATTENTE') {
+    <button mat-stroked-button color="primary" (click)="assigner(null)">Assigner auto (plus proche)</button>
+  }
+  @if (['EN_ATTENTE', 'ASSIGNEE', 'EN_ROUTE'].includes(d.statut)) {
+    <button mat-stroked-button color="warn" (click)="annuler()">Annuler la demande</button>
+  }
+  <button mat-button (click)="ref.close('refresh')">Fermer</button>
+</mat-dialog-actions>

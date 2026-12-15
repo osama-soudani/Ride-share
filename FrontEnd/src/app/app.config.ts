@@ -1,13 +1,17 @@
-import { provideHttpClient } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter } from '@angular/router';
-
 import { routes } from './app.routes';
+import { AuthService } from './core/auth/auth.service';
+import { authInterceptor } from './core/auth/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(),
-  ]
+    provideHttpClient(withInterceptors([authInterceptor])),
+    provideAnimationsAsync(),
+    // Initialise Keycloak (check-sso) before the first render / guard runs.
+    provideAppInitializer(() => inject(AuthService).init()),
+  ],
 };

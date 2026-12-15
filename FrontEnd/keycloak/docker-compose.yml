@@ -1,0 +1,15 @@
+# Keycloak dev server — realm "rideshare" imported from realm-export.json
+# Usage:  docker compose -f keycloak/docker-compose.yml up -d
+# Admin console: http://localhost:8080 (admin / admin)
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./realm-export.json:/opt/keycloak/data/import/realm-export.json:ro

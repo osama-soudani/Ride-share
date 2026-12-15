@@ -1,0 +1,6 @@
+:host { display: block; }
+
+.driver-id-field { min-width: 340px; }
+
+/* Balance highlight in the history tab */
+strong { color: var(--rs-green-dark); }
