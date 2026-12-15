@@ -49,47 +49,10 @@ const CARDS: ServiceCard[] = [
 ];
 
 @Component({
+  templateUrl: './dashboard-page.html',
+  styleUrl: './dashboard-page.css',
   selector: 'app-dashboard',
   imports: [MatCardModule, MatIconModule, RouterLink],
-  template: `
-    <div class="page">
-      <div class="page-header">
-        <h1>Tableau de bord</h1>
-      </div>
-      @if (auth.authenticated()) {
-        <p class="hint">
-          Connecté en tant que <strong>{{ auth.username() }}</strong>
-          @if (auth.userId()) { — <code>sub: {{ auth.userId() }}</code> }
-          @if (auth.roles().length) { — rôles : {{ auth.roles().join(', ') }} }
-        </p>
-      } @else if (auth.devMode()) {
-        <p class="hint">Mode dev : Keycloak injoignable, accès anonyme (le payment-service doit tourner avec le profil <code>dev</code>).</p>
-      } @else {
-        <p class="hint">Non connecté — <a href="javascript:void(0)" (click)="auth.login()">se connecter</a> pour accéder aux services protégés.</p>
-      }
-
-      <div class="dashboard-grid">
-        @for (card of visibleCards; track card.link) {
-          <mat-card class="dashboard-card" [routerLink]="card.link" appearance="outlined">
-            <mat-card-header>
-              <mat-icon mat-card-avatar>{{ card.icon }}</mat-icon>
-              <mat-card-title>{{ card.title }}</mat-card-title>
-              <mat-card-subtitle>{{ card.service }}</mat-card-subtitle>
-            </mat-card-header>
-            <mat-card-content><p>{{ card.description }}</p></mat-card-content>
-          </mat-card>
-        }
-      </div>
-
-      <mat-card appearance="outlined" style="margin-top:16px">
-        <mat-card-header><mat-card-title>Routage (via ApiGateway :8086)</mat-card-title></mat-card-header>
-        <mat-card-content>
-          <p><code>/api/ride-requests</code> · <code>/api/trajet</code> · <code>/api/sos</code> · <code>/api/payment</code> · <code>/api/rating</code></p>
-          <p class="hint">Le frontend appelle toujours l’ApiGateway ; les préfixes sont réécrits (RewritePath) vers les chemins internes de chaque service.</p>
-        </mat-card-content>
-      </mat-card>
-    </div>
-  `,
 })
 export class DashboardPage {
   protected auth = inject(AuthService);

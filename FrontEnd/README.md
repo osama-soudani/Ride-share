@@ -74,11 +74,32 @@ npm.cmd test
 
 ## Structure
 
+Every component follows the same readable trio — no inline templates:
+
 ```
-src/app/core/auth        Keycloak service, guard, HTTP interceptor, ROLES
-src/app/core/models      Spring Page<T>
-src/app/core/utils       apiErrorMessage (ProblemDetail / validation errors)
-src/app/shared           ConfirmDialog
+<name>.ts     logic, form, service calls, Material imports
+<name>.html   templateUrl markup
+<name>.css    styleUrl component styles
+```
+
+```
+src/styles.css             global ride-hailing theme (Uber-style ink/green palette,
+                           --mat-sys-* token overrides, page headers, tables, badges)
+src/app/app.ts/.html/.css  dark sidebar shell + top toolbar
+src/app/core/auth          Keycloak service, guard, HTTP interceptor, ROLES
+src/app/core/models        Spring Page<T>
+src/app/core/utils         apiErrorMessage (ProblemDetail / validation errors)
+src/app/shared             ConfirmDialog (.ts/.html/.css)
 src/app/features/
-  dashboard/  trajet/   rides/ (demandeCourse)   rating/   payment/   sos/
+  dashboard/  trajet/       pages (dashboard hero, trajet placeholder)
+  rides/                    demandeCourse: models/, services/, pages/
+  rating/                   models/, services/, pages/, dialogs/ (one dialog per file)
+  payment/                  models/, services/, pages/, dialogs/ (solde/recharge/commission)
+  sos/                      models/, services/, pages/, dialogs/ (demande/mécanicien/
+                            intervention/detail + sos-form-utils.ts shared helpers)
 ```
+
+## Seed data
+
+Dummy/demo data for every database lives in `../BackEnd/seed/` (Mongo + PostgreSQL scripts,
+idempotent, shared demo ids across services) — see `BackEnd/seed/README.md` for run order.

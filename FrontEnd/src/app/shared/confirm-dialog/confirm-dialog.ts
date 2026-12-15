@@ -10,16 +10,10 @@ export interface ConfirmDialogData {
 }
 
 @Component({
+  templateUrl: './confirm-dialog.html',
+  styleUrl: './confirm-dialog.css',
   selector: 'app-confirm-dialog',
   imports: [MatDialogModule, MatButtonModule],
-  template: `
-    <h2 mat-dialog-title>{{ data.title }}</h2>
-    <mat-dialog-content>{{ data.message }}</mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button (click)="ref.close(false)">{{ data.cancelLabel ?? 'Annuler' }}</button>
-      <button mat-flat-button color="warn" (click)="ref.close(true)">{{ data.confirmLabel ?? 'Confirmer' }}</button>
-    </mat-dialog-actions>
-  `,
 })
 export class ConfirmDialog {
   protected data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);

@@ -18,73 +18,13 @@ import { RatingService } from '../services/rating.service';
 import { SignalementDialog } from '../dialogs/signalement-dialog';
 
 @Component({
+  templateUrl: './signalement-list-page.html',
+  styleUrl: './signalement-list-page.css',
   selector: 'app-signalement-list-page',
   imports: [
     DatePipe, FormsModule, MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatButtonModule, MatIconModule, MatProgressSpinnerModule,
   ],
-  template: `
-    <div class="page">
-      <div class="page-header">
-        <h1>Signalements</h1>
-        <button mat-flat-button color="primary" (click)="creer()"><mat-icon>add</mat-icon> Nouveau signalement</button>
-      </div>
-      @if (erreur()) { <mat-error class="error-banner">{{ erreur() }}</mat-error> }
-
-      <div class="filters">
-        <mat-form-field appearance="outline">
-          <mat-label>Statut</mat-label>
-          <mat-select [(ngModel)]="statut">
-            <mat-option value="">Tous</mat-option>
-            <mat-option value="OUVERT">OUVERT</mat-option>
-            <mat-option value="TRAITE">TRAITE</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <button mat-stroked-button (click)="charger()"><mat-icon>filter_alt</mat-icon> Filtrer</button>
-      </div>
-
-      <mat-card appearance="outlined">
-        @if (chargement()) { <mat-progress-spinner mode="indeterminate" style="margin:16px" /> }
-        <table mat-table [dataSource]="signalements()" class="full-width">
-          <ng-container matColumnDef="motif">
-            <th mat-header-cell *matHeaderCellDef>Motif</th>
-            <td mat-cell *matCellDef="let s">{{ s.motif }}</td>
-          </ng-container>
-          <ng-container matColumnDef="auteur">
-            <th mat-header-cell *matHeaderCellDef>Auteur</th>
-            <td mat-cell *matCellDef="let s"><code>{{ s.idAuteur }}</code></td>
-          </ng-container>
-          <ng-container matColumnDef="cible">
-            <th mat-header-cell *matHeaderCellDef>Cible</th>
-            <td mat-cell *matCellDef="let s"><code>{{ s.idCible }}</code></td>
-          </ng-container>
-          <ng-container matColumnDef="statut">
-            <th mat-header-cell *matHeaderCellDef>Statut</th>
-            <td mat-cell *matCellDef="let s"><span class="badge" [class]="s.statut">{{ s.statut }}</span></td>
-          </ng-container>
-          <ng-container matColumnDef="date">
-            <th mat-header-cell *matHeaderCellDef>Date</th>
-            <td mat-cell *matCellDef="let s">{{ s.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef>Actions</th>
-            <td mat-cell *matCellDef="let s">
-              <div class="actions-cell">
-                @if (s.statut === 'OUVERT') {
-                  <button mat-stroked-button (click)="traiter(s)">Marquer traité</button>
-                  <button mat-stroked-button (click)="modifier(s)">Modifier</button>
-                }
-                <button mat-stroked-button color="warn" (click)="supprimer(s)">Supprimer</button>
-              </div>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          <tr class="mat-row" *matNoDataRow><td class="mat-cell" colspan="6" style="text-align:center; padding:16px">Aucun signalement.</td></tr>
-        </table>
-      </mat-card>
-    </div>
-  `,
 })
 export class SignalementListPage implements OnInit {
   private service = inject(RatingService);

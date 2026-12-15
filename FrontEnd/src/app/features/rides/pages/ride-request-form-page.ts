@@ -10,55 +10,10 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { RideRequestService } from '../services/ride-request.service';
 
 @Component({
+  templateUrl: './ride-request-form-page.html',
+  styleUrl: './ride-request-form-page.css',
   selector: 'app-ride-request-form-page',
   imports: [ReactiveFormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],
-  template: `
-    <div class="page">
-      <div class="page-header"><h1>{{ id ? 'Modifier la demande' : 'Nouvelle demande de course' }}</h1></div>
-      @if (erreur()) { <mat-error class="error-banner">{{ erreur() }}</mat-error> }
-      <mat-card appearance="outlined" style="max-width:640px">
-        <mat-card-content>
-          <form [formGroup]="form" (ngSubmit)="valider()" class="form-grid">
-            <mat-form-field appearance="outline">
-              <mat-label>ID passager</mat-label>
-              <input matInput formControlName="idPassager" [readOnly]="!!id" />
-              <mat-hint>Référence user-service (ObjectId Mongo si disponible)</mat-hint>
-              @if (form.controls.idPassager.hasError('required')) { <mat-error>Requis</mat-error> }
-            </mat-form-field>
-
-            <fieldset class="geo" formGroupName="depart">
-              <legend>Départ</legend>
-              <mat-form-field appearance="outline"><mat-label>Adresse</mat-label><input matInput formControlName="adresse" /></mat-form-field>
-              <div class="two-cols">
-                <mat-form-field appearance="outline"><mat-label>Latitude</mat-label><input matInput type="number" step="any" formControlName="latitude" /></mat-form-field>
-                <mat-form-field appearance="outline"><mat-label>Longitude</mat-label><input matInput type="number" step="any" formControlName="longitude" /></mat-form-field>
-              </div>
-            </fieldset>
-
-            <fieldset class="geo" formGroupName="destination">
-              <legend>Destination</legend>
-              <mat-form-field appearance="outline"><mat-label>Adresse</mat-label><input matInput formControlName="adresse" /></mat-form-field>
-              <div class="two-cols">
-                <mat-form-field appearance="outline"><mat-label>Latitude</mat-label><input matInput type="number" step="any" formControlName="latitude" /></mat-form-field>
-                <mat-form-field appearance="outline"><mat-label>Longitude</mat-label><input matInput type="number" step="any" formControlName="longitude" /></mat-form-field>
-              </div>
-            </fieldset>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Prix proposé (TND)</mat-label>
-              <input matInput type="number" step="0.1" formControlName="prixPropose" />
-              @if (form.controls.prixPropose.hasError('min')) { <mat-error>Le prix doit être &gt; 0</mat-error> }
-            </mat-form-field>
-
-            <div class="actions-cell">
-              <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid">{{ id ? 'Enregistrer' : 'Créer' }}</button>
-              <a mat-stroked-button routerLink="/courses">Retour</a>
-            </div>
-          </form>
-        </mat-card-content>
-      </mat-card>
-    </div>
-  `,
 })
 export class RideRequestFormPage implements OnInit {
   private fb = inject(FormBuilder);

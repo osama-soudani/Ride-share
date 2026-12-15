@@ -1,0 +1,71 @@
+/* App shell — dark Uber-style sidebar + light content toolbar */
+:host { display: block; }
+
+.shell { height: 100vh; }
+
+/* ---- Sidebar ---- */
+.sidenav {
+  width: 264px;
+  background:
+    radial-gradient(420px 220px at 20% -5%, rgba(6, 193, 103, 0.35), transparent 60%),
+    linear-gradient(180deg, #0a0e13 0%, #121a24 100%);
+  color: #dbe4ee;
+  border-right: none;
+  box-shadow: 6px 0 24px rgba(10, 14, 19, 0.25);
+}
+.sidenav .mat-toolbar {
+  background: transparent;
+  color: #fff;
+  height: auto;
+  padding: 20px 18px 14px;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 13px;
+  background: linear-gradient(135deg, #06c167, #04854c);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(6, 193, 103, 0.45);
+}
+.brand-badge mat-icon { font-size: 26px; width: 26px; height: 26px; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+.brand-name { font-size: 1.15rem; font-weight: 700; letter-spacing: .2px; color: #fff; }
+.brand-tag { font-size: .62rem; font-weight: 600; letter-spacing: 2px; color: #7ee2a8; }
+
+.nav-label {
+  margin: 14px 22px 4px;
+  font-size: .68rem; font-weight: 700; letter-spacing: 2px;
+  color: #71808f;
+}
+
+.sidenav .mat-mdc-list-item {
+  margin: 2px 12px;
+  border-radius: 12px;
+  color: #c3cedb;
+}
+.sidenav .mat-mdc-list-item .mat-icon { color: #8fa1b5; }
+.sidenav .mat-mdc-list-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.sidenav .mat-mdc-list-item:hover .mat-icon { color: #7ee2a8; }
+.sidenav .active-link {
+  background: linear-gradient(90deg, rgba(6, 193, 103, 0.28), rgba(6, 193, 103, 0.08));
+  color: #fff;
+  box-shadow: inset 3px 0 0 #06c167;
+}
+.sidenav .active-link .mat-icon { color: #06c167; }
+
+/* ---- Top toolbar (content area) ---- */
+.top-toolbar {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(8px);
+  color: #10151d;
+  box-shadow: 0 2px 12px rgba(16, 21, 29, 0.08);
+  border-bottom: 1px solid #dbe2e9;
+}
+.app-title { font-weight: 700; font-size: 1.05rem; }
+.app-subtitle { font-size: .78rem; color: #71808f; margin-left: 10px; font-weight: 400; }
+.toolbar-username { font-size: .9rem; font-weight: 600; margin-right: 8px; }
+.role-chip {
+  margin-right: 4px;
+  --mat-chip-elevated-container-color: #d9f4e4;
+  --mat-chip-label-text-color: #035c2a;
+}
