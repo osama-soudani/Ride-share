@@ -1,19 +1,24 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { DemandeCourse, DemandeCourseRequest, StatutDemande } from '../models/ride-request.model';
 
+/** demandeCourse service — routed by the gateway at /api/ride-requests (lb://demandeCourse, :8091). */
 @Injectable({ providedIn: 'root' })
 export class RideRequestService {
   private http = inject(HttpClient);
-  // Passe par proxy.conf.json en dev ; plus tard : URL de l'API Gateway
-  private readonly baseUrl = '/api/ride-requests';
+  private readonly baseUrl = `${environment.apiUrl}/api/ride-requests`;
 
   lister(idPassager?: string, statut?: StatutDemande | ''): Observable<DemandeCourse[]> {
     let params = new HttpParams();
     if (idPassager) params = params.set('idPassager', idPassager);
     if (statut) params = params.set('statut', statut);
     return this.http.get<DemandeCourse[]>(this.baseUrl, { params });
+  }
+
+  actives(): Observable<DemandeCourse[]> {
+    return this.http.get<DemandeCourse[]>(`${this.baseUrl}/actives`);
   }
 
   trouver(id: string): Observable<DemandeCourse> {

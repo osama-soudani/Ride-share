@@ -1,0 +1,77 @@
+{
+  "realm": "rideshare",
+  "enabled": true,
+  "displayName": "RideShare",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "external",
+  "roles": {
+    "realm": [
+      { "name": "ADMIN", "description": "Administrateur (voit tout, commissions)" },
+      { "name": "CHAUFFEUR", "description": "Chauffeur : courses, SOS, son solde" },
+      { "name": "PASSAGER", "description": "Passager : demandes de course, évaluations" },
+      { "name": "MECANICIEN", "description": "Mécanicien : demandes SOS, interventions" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "rideshare-frontend",
+      "name": "rideshare-frontend",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@rideshare.local",
+      "firstName": "Admin",
+      "lastName": "RideShare",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "admin", "temporary": false }],
+      "realmRoles": ["ADMIN", "CHAUFFEUR", "PASSAGER", "MECANICIEN"]
+    },
+    {
+      "username": "chauffeur",
+      "enabled": true,
+      "email": "chauffeur@rideshare.local",
+      "firstName": "Chauffeur",
+      "lastName": "Demo",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "chauffeur", "temporary": false }],
+      "realmRoles": ["CHAUFFEUR"]
+    },
+    {
+      "username": "passager",
+      "enabled": true,
+      "email": "passager@rideshare.local",
+      "firstName": "Passager",
+      "lastName": "Demo",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "passager", "temporary": false }],
+      "realmRoles": ["PASSAGER"]
+    },
+    {
+      "username": "mecanicien",
+      "enabled": true,
+      "email": "mecanicien@rideshare.local",
+      "firstName": "Mecanicien",
+      "lastName": "Demo",
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "mecanicien", "temporary": false }],
+      "realmRoles": ["MECANICIEN"]
+    }
+  ]
+}

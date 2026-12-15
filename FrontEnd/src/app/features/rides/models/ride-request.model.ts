@@ -2,7 +2,7 @@ export type StatutDemande = 'EN_ATTENTE' | 'ASSOCIEE' | 'EN_COURS' | 'TERMINEE' 
 
 export const STATUTS: StatutDemande[] = ['EN_ATTENTE', 'ASSOCIEE', 'EN_COURS', 'TERMINEE', 'ANNULEE'];
 
-/** Même machine à états que le backend (StatutDemande.transitionsAutorisees). */
+/** Same state machine as the backend (StatutDemande.transitionsAutorisees). */
 export const TRANSITIONS: Record<StatutDemande, StatutDemande[]> = {
   EN_ATTENTE: ['ASSOCIEE', 'ANNULEE'],
   ASSOCIEE: ['EN_ATTENTE', 'EN_COURS', 'ANNULEE'],
