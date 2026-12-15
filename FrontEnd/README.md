@@ -63,6 +63,7 @@ npm.cmd test
 - `AuthService` (`src/app/core/auth/auth.service.ts`) wraps keycloak-js: `check-sso` init (silent-check file in `public/silent-check-sso.html`), signals for `authenticated/userId/username/roles`, login/register/logout.
 - `authInterceptor` refreshes the token if expiring and sends `Authorization: Bearer …` on `/api` calls; a 401 redirects to login.
 - `authGuard` / `roleGuard([...])` protect routes; the sidenav shows only the entries the current realm roles may open (ADMIN sees everything).
+- **Loading screens:** a static splash in `index.html` (`#boot-splash` — translucent blurred backdrop + spinning circle, inline CSS since no bundle is loaded yet) covers the bootstrap/Keycloak init and fades out via `LoadingService.finishBoot()`. Afterwards, `<app-loading-overlay>` shows for slow route changes (lazy chunks) and `/api` calls taking >350 ms (`core/loading/`, flicker-free).
 
 ## Known backend mismatches (frontend works around, documented in the forms)
 
@@ -87,9 +88,10 @@ src/styles.css             global ride-hailing theme (Uber-style ink/green palet
                            --mat-sys-* token overrides, page headers, tables, badges)
 src/app/app.ts/.html/.css  dark sidebar shell + top toolbar
 src/app/core/auth          Keycloak service, guard, HTTP interceptor, ROLES
+src/app/core/loading       LoadingService + HTTP loading interceptor
 src/app/core/models        Spring Page<T>
 src/app/core/utils         apiErrorMessage (ProblemDetail / validation errors)
-src/app/shared             ConfirmDialog (.ts/.html/.css)
+src/app/shared             ConfirmDialog + LoadingOverlay (.ts/.html/.css each)
 src/app/features/
   dashboard/  trajet/       pages (dashboard hero, trajet placeholder)
   rides/                    demandeCourse: models/, services/, pages/

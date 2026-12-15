@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -8,6 +8,8 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, ROLES } from './core/auth/auth.service';
+import { LoadingService } from './core/loading/loading.service';
+import { LoadingOverlay } from './shared/loading-overlay/loading-overlay';
 
 interface NavItem {
   label: string;
@@ -35,6 +37,7 @@ const NAV: NavItem[] = [
   imports: [
     RouterOutlet, RouterLink, RouterLinkActive,
     MatSidenavModule, MatToolbarModule, MatButtonModule, MatIconModule, MatListModule, MatChipsModule, MatTooltipModule,
+    LoadingOverlay,
   ],
 })
 export class App {
@@ -42,4 +45,12 @@ export class App {
   protected visibleNav = computed(() =>
     NAV.filter((i) => i.roles === null || this.auth.hasAnyRole(i.roles)),
   );
+
+  constructor() {
+    const loading = inject(LoadingService);
+    // Once Keycloak init settles, fade out the static boot splash (index.html).
+    effect(() => {
+      if (this.auth.ready()) loading.finishBoot();
+    });
+  }
 }

@@ -43,6 +43,8 @@
   border-radius: 12px;
   color: #c3cedb;
 }
+/* matListItemTitle inherits the M3 on-surface color — force it light on the dark sidebar */
+.sidenav .mat-mdc-list-item [matListItemTitle] { color: inherit; }
 .sidenav .mat-mdc-list-item .mat-icon { color: #8fa1b5; }
 .sidenav .mat-mdc-list-item:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
 .sidenav .mat-mdc-list-item:hover .mat-icon { color: #7ee2a8; }
