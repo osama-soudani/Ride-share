@@ -9,8 +9,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <!-- Boot splash: shown instantly, before Angular/Keycloak init finishes.
+       Styles must stay inline here (no CSS bundle loaded yet). Removed by
+       LoadingService.finishBoot() once the app is ready. -->
+  <style>
+    #boot-splash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(10,14,19,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .45s ease; font-family: Roboto, "Helvetica Neue", sans-serif; }
+    #boot-splash.boot-splash--done { opacity: 0; pointer-events: none; }
+    #boot-splash .boot-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 36px; border-radius: 20px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 18px 44px rgba(0,0,0,.35); }
+    #boot-splash .boot-spinner { width: 58px; height: 58px; border-radius: 50%; border: 6px solid rgba(255,255,255,.28); border-top-color: #06c167; animation: boot-spin .85s linear infinite; }
+    #boot-splash .boot-brand { color: #fff; font-size: 1.15rem; font-weight: 700; letter-spacing: .3px; }
+    #boot-splash .boot-text { color: rgba(255,255,255,.75); font-size: .85rem; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body class="mat-typography">
+  <!-- Boot loading screen (translucent background + spinning circle) -->
+  <div id="boot-splash" aria-busy="true" role="status" aria-label="Chargement de l'application">
+    <div class="boot-box">
+      <div class="boot-spinner"></div>
+      <span class="boot-brand">RideShare</span>
+      <span class="boot-text">Chargement…</span>
+    </div>
+  </div>
   <app-root></app-root>
 </body>
 </html>

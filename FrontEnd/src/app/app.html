@@ -14,7 +14,7 @@
       @for (item of visibleNav(); track item.link) {
         <a mat-list-item [routerLink]="item.link" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: item.link === '/' }">
           <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-          <span matListItemTitle style="color: white;">{{ item.label }}</span>
+          <span matListItemTitle>{{ item.label }}</span>
         </a>
       }
     </mat-nav-list>
@@ -43,3 +43,5 @@
     <router-outlet />
   </mat-sidenav-content>
 </mat-sidenav-container>
+
+<app-loading-overlay />
