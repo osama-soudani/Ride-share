@@ -21,7 +21,6 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
-import { AuthService } from '../../../../core/auth/auth.service';
 import { ChatService } from '../../services/chat.service';
 import { Conversation, Message } from '../../models/chat.model';
 
@@ -42,7 +41,6 @@ export class ChatWindowPage implements OnInit, OnDestroy, AfterViewChecked {
   private route       = inject(ActivatedRoute);
   private router      = inject(Router);
   private chatService = inject(ChatService);
-  private auth        = inject(AuthService);
   private snack       = inject(MatSnackBar);
 
   conversation   = signal<Conversation | null>(null);
@@ -57,9 +55,9 @@ export class ChatWindowPage implements OnInit, OnDestroy, AfterViewChecked {
   private shouldScroll = false;
   private conversationId!: number;
 
+  /** Numeric chat ID: Keycloak sub when numeric, else the demo override. */
   get myId(): number {
-    const n = Number(this.auth.userId());
-    return isNaN(n) ? 0 : n;
+    return this.chatService.myId;
   }
 
   ngOnInit(): void {

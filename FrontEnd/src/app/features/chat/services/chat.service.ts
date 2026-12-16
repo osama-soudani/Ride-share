@@ -4,6 +4,7 @@ import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import { Observable, Subject } from 'rxjs';
 import SockJS from 'sockjs-client';
 import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../core/auth/auth.service';
 import {
   Conversation, ConversationRequest,
   Message, MessageRequest, UnreadCount,
@@ -22,10 +23,29 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ChatService implements OnDestroy {
   private http = inject(HttpClient);
+  private auth = inject(AuthService);
 
   private readonly base = `${environment.apiUrl}/api`;
   /** Direct connection to the Chat Service for WebSocket (bypasses Angular proxy). */
   private readonly wsBase = 'http://localhost:8083';
+
+  /**
+   * Numeric chat user ID used as senderId / participant filter.
+   * Keycloak `sub` is a UUID (not numeric), so we fall back to a demo
+   * override persisted in localStorage and settable from the conversation
+   * list page. Numeric IDs provisioned later in Keycloak claims would be
+   * picked up here automatically.
+   */
+  get myId(): number {
+    const sub = Number(this.auth.userId());
+    if (!isNaN(sub) && sub > 0) return sub;
+    const stored = Number(localStorage.getItem('chatUserId'));
+    return !isNaN(stored) && stored > 0 ? stored : 0;
+  }
+
+  set myId(value: number) {
+    localStorage.setItem('chatUserId', String(value));
+  }
 
   // ---- STOMP client ----
   private stompClient: Client | null = null;

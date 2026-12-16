@@ -11,6 +11,16 @@
     </button>
   </div>
 
+  <!-- Demo numeric user ID (Keycloak sub is a UUID, unusable as senderId) -->
+  <div class="filters">
+    <mat-form-field appearance="outline" class="id-field">
+      <mat-label>Mon ID utilisateur (démo)</mat-label>
+      <input matInput type="number" [(ngModel)]="myUserId" (keyup.enter)="applyMyUserId()" />
+    </mat-form-field>
+    <button mat-stroked-button (click)="applyMyUserId()"><mat-icon>badge</mat-icon> Utiliser cet ID</button>
+    <span class="hint">Mettez 10 (chauffeur) ou 20 (passager) pour tester les deux côtés du chat.</span>
+  </div>
+
   <!-- Error banner -->
   @if (error()) {
     <div class="error-banner">{{ error() }}</div>
