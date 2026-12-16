@@ -10,21 +10,15 @@ import java.util.Optional;
 @Repository
 public interface ConversationRepository extends JpaRepository<Conversation, Long> {
 
-    /** All conversations for a given driver. */
+    // Conversations of a driver
     List<Conversation> findByDriverId(Long driverId);
 
-    /** All conversations for a given passenger. */
+    // Conversations of a passenger
     List<Conversation> findByPassengerId(Long passengerId);
 
-    /**
-     * All conversations for a ride (a ride may have multiple passengers,
-     * so this returns a list, not a single Optional).
-     */
+    // All conversations linked to a ride (one per passenger)
     List<Conversation> findByRideId(Long rideId);
 
-    /**
-     * Duplicate-prevention check: a (rideId, passengerId) pair must be unique.
-     * Used by ConversationService before creating a new conversation.
-     */
+    // Uniqueness check: one conversation per (ride, passenger) pair
     Optional<Conversation> findByRideIdAndPassengerId(Long rideId, Long passengerId);
 }

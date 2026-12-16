@@ -73,7 +73,7 @@ public class ChatWebSocketController {
             log.error("Error processing WebSocket message: {}", ex.getMessage(), ex);
             messagingTemplate.convertAndSend(
                     "/topic/conversation/" + conversationId + "/error",
-                    java.util.Map.of("error", ex.getMessage()));
+                    (Object) java.util.Map.of("error", ex.getMessage()));
         }
     }
 }

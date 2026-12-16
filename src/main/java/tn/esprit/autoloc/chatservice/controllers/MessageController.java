@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.chatservice.Services.MessageService;
 import tn.esprit.autoloc.chatservice.dto.MessageRequest;
 import tn.esprit.autoloc.chatservice.dto.MessageResponse;
+import tn.esprit.autoloc.chatservice.dto.MessageUpdateRequest;
 
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,31 @@ public class MessageController {
                 "userId", userId,
                 "messagesMarkedAsRead", updated
         ));
+    }
+
+    /**
+     * PUT /api/messages/{messageId}/content
+     * Edit the content of a message. Only the original sender may edit.
+     * Body: { requesterId, content }
+     */
+    @PutMapping("/{messageId}/content")
+    public ResponseEntity<MessageResponse> update(
+            @PathVariable Long messageId,
+            @Valid @RequestBody MessageUpdateRequest request) {
+        return ResponseEntity.ok(MessageResponse.from(
+                messageService.updateMessage(messageId, request.getRequesterId(), request.getContent())));
+    }
+
+    /**
+     * DELETE /api/messages/{messageId}?requesterId={userId}
+     * Delete a message permanently. Only the original sender may delete.
+     */
+    @DeleteMapping("/{messageId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable Long messageId,
+            @RequestParam Long requesterId) {
+        messageService.deleteMessage(messageId, requesterId);
+        return ResponseEntity.noContent().build();
     }
 
     /**

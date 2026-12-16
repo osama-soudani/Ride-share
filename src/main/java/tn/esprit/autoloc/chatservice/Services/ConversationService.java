@@ -7,11 +7,11 @@ import tn.esprit.autoloc.chatservice.Repository.ConversationRepository;
 import tn.esprit.autoloc.chatservice.dto.ConversationRequest;
 import tn.esprit.autoloc.chatservice.exception.ConversationAlreadyExistsException;
 import tn.esprit.autoloc.chatservice.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.chatservice.exception.UnauthorizedParticipantException;
 
 import java.util.List;
 
 @Service
-@Transactional(readOnly = true)
 public class ConversationService {
 
     private final ConversationRepository conversationRepository;
@@ -21,20 +21,19 @@ public class ConversationService {
     }
 
     /**
-     * Create a conversation between a driver and passenger for a ride.
-     * Uniqueness is enforced on (rideId, passengerId) — a ride may have
-     * multiple passengers, so each passenger gets their own conversation
-     * with the driver.
+     * Create a conversation between the driver and one passenger of a ride.
+     * A (rideId, passengerId) pair can only have a single conversation.
      */
     @Transactional
     public Conversation createConversation(ConversationRequest request) {
+
         conversationRepository
                 .findByRideIdAndPassengerId(request.getRideId(), request.getPassengerId())
-                .ifPresent(c -> {
+                .ifPresent(existing -> {
                     throw new ConversationAlreadyExistsException(
-                        "A conversation already exists for ride " + request.getRideId()
-                        + " and passenger " + request.getPassengerId()
-                        + " (id=" + c.getId() + ")");
+                            "A conversation already exists for ride "
+                                    + request.getRideId() + " and passenger "
+                                    + request.getPassengerId());
                 });
 
         Conversation conversation = new Conversation();
@@ -45,34 +44,46 @@ public class ConversationService {
         return conversationRepository.save(conversation);
     }
 
-    /** Retrieve a conversation by its ID, throws 404 if not found. */
+    // Get conversation by ID
     public Conversation getConversationById(Long id) {
         return conversationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Conversation not found with id: " + id));
+                        "Conversation " + id + " not found"));
     }
 
-    /** All conversations in which the given user is the driver. */
+    // Conversations of a driver
     public List<Conversation> getDriverConversations(Long driverId) {
         return conversationRepository.findByDriverId(driverId);
     }
 
-    /** All conversations in which the given user is the passenger. */
+    // Conversations of a passenger
     public List<Conversation> getPassengerConversations(Long passengerId) {
         return conversationRepository.findByPassengerId(passengerId);
     }
 
-    /**
-     * All conversations linked to a ride.
-     * Returns a list because one ride can have multiple passengers,
-     * each with their own conversation.
-     */
+    // All conversations linked to a ride (one per passenger)
     public List<Conversation> getConversationsByRide(Long rideId) {
         return conversationRepository.findByRideId(rideId);
     }
 
-    /** All conversations (admin/debug use). */
-    public List<Conversation> getAllConversations() {
-        return conversationRepository.findAll();
+    /**
+     * Delete a conversation and all its messages (cascade).
+     * Only the driver or passenger of that conversation may delete it.
+     */
+    @Transactional
+    public void deleteConversation(Long conversationId, Long requesterId) {
+
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Conversation " + conversationId + " not found"));
+
+        if (!requesterId.equals(conversation.getDriverId())
+                && !requesterId.equals(conversation.getPassengerId())) {
+            throw new UnauthorizedParticipantException(
+                    "User " + requesterId + " is not a participant of conversation "
+                            + conversationId);
+        }
+
+        conversationRepository.delete(conversation);
     }
 }

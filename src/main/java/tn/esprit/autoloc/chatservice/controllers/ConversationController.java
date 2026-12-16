@@ -94,4 +94,17 @@ public class ConversationController {
                 .collect(Collectors.toList());
         return ResponseEntity.ok(list);
     }
+
+    /**
+     * DELETE /api/conversations/{id}?requesterId={userId}
+     * Delete a conversation and all its messages.
+     * Only the driver or passenger of that conversation may delete it.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id,
+            @RequestParam Long requesterId) {
+        conversationService.deleteConversation(id, requesterId);
+        return ResponseEntity.noContent().build();
+    }
 }
