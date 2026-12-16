@@ -12,9 +12,9 @@
   </parent>
 
   <groupId>tn.esprit.spring</groupId>
-  <artifactId>ratingService</artifactId>
+  <artifactId>rating-service</artifactId>
   <version>0.0.1-SNAPSHOT</version>
-  <name>ratingService</name>
+  <name>rating-service</name>
   <description>Microservice d'évaluations et de signalements - RideShare</description>
 
   <properties>

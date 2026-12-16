@@ -1,4 +1,4 @@
-# ratingService (Assil)
+# rating-service
 
 Microservice RideShare : `Evaluation` et `Signalement` (CRUD complet).
 Spring Boot 3.3 · Java 17 · MongoDB · Eureka client. Aucune authentification (JWT retiré).
