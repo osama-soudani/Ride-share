@@ -1,0 +1,86 @@
+<div class="chat-page">
+
+  <!-- Top bar -->
+  <div class="chat-topbar">
+    <button mat-icon-button (click)="back()" matTooltip="Retour aux conversations">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+
+    @if (conversation(); as c) {
+      <div class="chat-topbar-info">
+        <span class="chat-partner-name">
+          <mat-icon class="partner-icon">person</mat-icon>
+          {{ partnerLabel() }}
+        </span>
+        <span class="chat-meta">Trajet <code>#{{ c.rideId }}</code> · Conversation <code>#{{ c.id }}</code></span>
+      </div>
+      @if (unreadCount() > 0) {
+        <span class="unread-badge">{{ unreadCount() }} non lu(s)</span>
+      }
+    } @else {
+      <span class="chat-topbar-info">Chargement...</span>
+    }
+  </div>
+
+  <!-- Error -->
+  @if (error()) {
+    <div class="error-banner" style="margin: 12px 16px 0">{{ error() }}</div>
+  }
+
+  <!-- Messages -->
+  <div class="message-list" #messageList>
+    @if (loading()) {
+      <div class="center-spinner"><mat-progress-spinner mode="indeterminate" diameter="36" /></div>
+    }
+
+    @for (msg of messages(); track msg.id) {
+      <div class="bubble-row" [class.mine]="isMine(msg)" [class.theirs]="!isMine(msg)">
+        <div class="bubble" [class.bubble-mine]="isMine(msg)" [class.bubble-theirs]="!isMine(msg)">
+          <p class="bubble-content">{{ msg.content }}</p>
+          <div class="bubble-meta">
+            <span>{{ msg.sentAt | date: 'HH:mm' }}</span>
+            @if (isMine(msg)) {
+              <mat-icon class="read-icon" [matTooltip]="msg.read ? 'Lu' : 'Envoyé'">
+                {{ msg.read ? 'done_all' : 'done' }}
+              </mat-icon>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (messages().length === 0 && !loading()) {
+      <div class="empty-chat">
+        <mat-icon>chat_bubble_outline</mat-icon>
+        <p>Aucun message. Dites bonjour !</p>
+      </div>
+    }
+  </div>
+
+  <!-- Input -->
+  <div class="chat-input-bar">
+    <mat-form-field appearance="outline" class="input-field">
+      <textarea
+        matInput
+        rows="1"
+        placeholder="Écrire un message… (Entrée pour envoyer)"
+        [(ngModel)]="newContent"
+        (keydown)="onEnter($event)"
+        [disabled]="sending()"
+      ></textarea>
+    </mat-form-field>
+    <button
+      mat-fab
+      color="primary"
+      (click)="send()"
+      [disabled]="!newContent.trim() || sending()"
+      matTooltip="Envoyer"
+    >
+      @if (sending()) {
+        <mat-progress-spinner mode="indeterminate" diameter="20" color="accent" />
+      } @else {
+        <mat-icon>send</mat-icon>
+      }
+    </button>
+  </div>
+</div>

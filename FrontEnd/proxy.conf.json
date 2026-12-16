@@ -3,5 +3,17 @@
     "target": "http://localhost:8086",
     "secure": false,
     "changeOrigin": true
+  },
+  "/ws": {
+    "target": "http://localhost:8083",
+    "secure": false,
+    "changeOrigin": true,
+    "ws": true
+  },
+  "/ws-sockjs": {
+    "target": "http://localhost:8083",
+    "secure": false,
+    "changeOrigin": true,
+    "ws": true
   }
 }

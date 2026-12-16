@@ -1,0 +1,59 @@
+<div class="page">
+  <div class="page-header">
+    <h1>Évaluations</h1>
+    <button mat-flat-button color="primary" (click)="creer()"><mat-icon>add</mat-icon> Nouvelle évaluation</button>
+  </div>
+  @if (erreur()) { <mat-error class="error-banner">{{ erreur() }}</mat-error> }
+
+  <div class="filters">
+    <mat-form-field appearance="outline">
+      <mat-label>Filtrer par ID cible (ObjectId)</mat-label>
+      <input matInput [(ngModel)]="idCible" (keyup.enter)="charger(true)" />
+    </mat-form-field>
+    <button mat-stroked-button (click)="charger(true)"><mat-icon>filter_alt</mat-icon> Filtrer</button>
+    <button mat-stroked-button (click)="idCible=''; charger()"><mat-icon>refresh</mat-icon> Tout afficher</button>
+    @if (moyenne(); as m) {
+      <span class="hint">Moyenne de <code>{{ m.idCible }}</code> : <strong>{{ m.moyenne ?? '—' }} / 5</strong> ({{ m.nombre }} évaluation(s))</span>
+    }
+  </div>
+
+  <mat-card appearance="outlined">
+    @if (chargement()) { <mat-progress-spinner mode="indeterminate" class="page-spinner" /> }
+    <table mat-table [dataSource]="page().content" class="full-width">
+      <ng-container matColumnDef="note">
+        <th mat-header-cell *matHeaderCellDef>Note</th>
+        <td mat-cell *matCellDef="let e">{{ '★'.repeat(e.note) }}<span class="star-empty">{{ '★'.repeat(5 - e.note) }}</span></td>
+      </ng-container>
+      <ng-container matColumnDef="commentaire">
+        <th mat-header-cell *matHeaderCellDef>Commentaire</th>
+        <td mat-cell *matCellDef="let e">{{ e.commentaire || '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="auteur">
+        <th mat-header-cell *matHeaderCellDef>Auteur</th>
+        <td mat-cell *matCellDef="let e"><code>{{ e.idAuteur }}</code></td>
+      </ng-container>
+      <ng-container matColumnDef="cible">
+        <th mat-header-cell *matHeaderCellDef>Cible</th>
+        <td mat-cell *matCellDef="let e"><code>{{ e.idCible }}</code></td>
+      </ng-container>
+      <ng-container matColumnDef="date">
+        <th mat-header-cell *matHeaderCellDef>Date</th>
+        <td mat-cell *matCellDef="let e">{{ e.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let e">
+          <div class="actions-cell">
+            <button mat-stroked-button (click)="modifier(e)">Modifier</button>
+            <button mat-stroked-button color="warn" (click)="supprimer(e)">Supprimer</button>
+          </div>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr class="mat-row" *matNoDataRow><td class="mat-cell" colspan="6" class="empty-cell">Aucune évaluation.</td></tr>
+    </table>
+    <mat-paginator [length]="page().totalElements" [pageSize]="page().size" [pageIndex]="page().number"
+                   [pageSizeOptions]="[5, 10, 25]" (page)="onPage($event)" showFirstLastButtons />
+  </mat-card>
+</div>
