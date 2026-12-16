@@ -28,6 +28,7 @@ const NAV: NavItem[] = [
   { label: 'Paiements & soldes', icon: 'payments', link: '/payment', roles: [ROLES.CHAUFFEUR, ROLES.ADMIN] },
   { label: 'Évaluations', icon: 'star_rate', link: '/rating/evaluations', roles: null },
   { label: 'Signalements', icon: 'flag', link: '/rating/signalements', roles: null },
+  { label: 'Messages', icon: 'chat', link: '/chat', roles: [ROLES.PASSAGER, ROLES.CHAUFFEUR, ROLES.ADMIN] },
 ];
 
 @Component({

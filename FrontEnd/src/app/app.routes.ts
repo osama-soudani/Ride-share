@@ -67,6 +67,18 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
 
+  // chat-service (:8083) — conversations + real-time messaging
+  {
+    path: 'chat',
+    loadComponent: () => import('./features/chat/pages/conversation-list-page/conversation-list-page').then((m) => m.ConversationListPage),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'chat/:id',
+    loadComponent: () => import('./features/chat/pages/chat-window-page/chat-window-page').then((m) => m.ChatWindowPage),
+    canActivate: [authGuard],
+  },
+
   // Backwards-compatible redirects (previous ride-request routes)
   { path: 'new', redirectTo: '/courses/new' },
   { path: 'edit/:id', redirectTo: '/courses/:id/edit' },
