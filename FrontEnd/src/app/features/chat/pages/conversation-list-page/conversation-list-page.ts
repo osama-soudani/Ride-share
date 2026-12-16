@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,7 +11,6 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
-import { AuthService } from '../../../../core/auth/auth.service';
 import { ChatService } from '../../services/chat.service';
 import { Conversation } from '../../models/chat.model';
 
@@ -20,14 +19,13 @@ import { Conversation } from '../../models/chat.model';
   templateUrl: './conversation-list-page.html',
   styleUrl: './conversation-list-page.css',
   imports: [
-    DatePipe, ReactiveFormsModule,
+    DatePipe, FormsModule, ReactiveFormsModule,
     MatCardModule, MatTableModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
   ],
 })
 export class ConversationListPage implements OnInit {
   private chatService = inject(ChatService);
-  private auth        = inject(AuthService);
   private router      = inject(Router);
   private snack       = inject(MatSnackBar);
   private fb          = inject(FormBuilder);
@@ -37,14 +35,14 @@ export class ConversationListPage implements OnInit {
   error         = signal('');
   creating      = signal(false);
   showForm      = signal(false);
+  /** Demo override for the numeric chat user ID (Keycloak sub is a UUID). */
+  myUserId      = 0;
 
   columns = ['id', 'rideId', 'partnerId', 'messages', 'createdAt', 'actions'];
 
-  /** Numeric user ID from Keycloak (sub) or fallback 0 in devMode. */
+  /** Numeric chat ID: Keycloak sub when numeric, else the demo override. */
   private get myId(): number {
-    const raw = this.auth.userId();
-    const n = Number(raw);
-    return isNaN(n) ? 0 : n;
+    return this.chatService.myId;
   }
 
   createForm = this.fb.nonNullable.group({
@@ -54,6 +52,19 @@ export class ConversationListPage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.myUserId = this.chatService.myId;
+    this.load();
+  }
+
+  /** Persist the demo numeric ID and refresh the conversation list. */
+  applyMyUserId(): void {
+    const n = Number(this.myUserId);
+    if (isNaN(n) || n <= 0) {
+      this.snack.open('ID invalide : entrez un nombre > 0', undefined, { duration: 3000 });
+      return;
+    }
+    this.chatService.myId = n;
+    this.snack.open(`ID utilisateur = ${n}`, undefined, { duration: 2500 });
     this.load();
   }
 
