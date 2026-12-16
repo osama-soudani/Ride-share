@@ -72,6 +72,11 @@ public class MessageService {
         return messageRepository.countByConversation_IdAndIsReadFalse(conversationId);
     }
 
+    /** Total number of messages in a conversation, read or not. */
+    public long countMessages(Long conversationId) {
+        return messageRepository.countByConversation_Id(conversationId);
+    }
+
     // ---- private helpers ----
 
     private Conversation findConversation(Long conversationId) {

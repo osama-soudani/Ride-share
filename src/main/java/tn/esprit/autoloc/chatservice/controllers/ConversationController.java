@@ -5,6 +5,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.chatservice.Services.ConversationService;
+import tn.esprit.autoloc.chatservice.Services.MessageService;
+import tn.esprit.autoloc.chatservice.Entities.Conversation;
 import tn.esprit.autoloc.chatservice.dto.ConversationRequest;
 import tn.esprit.autoloc.chatservice.dto.ConversationResponse;
 
@@ -17,9 +19,17 @@ import java.util.stream.Collectors;
 public class ConversationController {
 
     private final ConversationService conversationService;
+    private final MessageService messageService;
 
-    public ConversationController(ConversationService conversationService) {
+    public ConversationController(ConversationService conversationService,
+                                  MessageService messageService) {
         this.conversationService = conversationService;
+        this.messageService = messageService;
+    }
+
+    /** Maps an entity to its DTO, including a real message count (no lazy access). */
+    private ConversationResponse toDto(Conversation c) {
+        return ConversationResponse.from(c, messageService.countMessages(c.getId()));
     }
 
     /**
@@ -29,7 +39,7 @@ public class ConversationController {
     @PostMapping
     public ResponseEntity<ConversationResponse> create(
             @Valid @RequestBody ConversationRequest request) {
-        ConversationResponse response = ConversationResponse.from(
+        ConversationResponse response = toDto(
                 conversationService.createConversation(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -40,8 +50,7 @@ public class ConversationController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<ConversationResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(
-                ConversationResponse.from(conversationService.getConversationById(id)));
+        return ResponseEntity.ok(toDto(conversationService.getConversationById(id)));
     }
 
     /**
@@ -53,7 +62,7 @@ public class ConversationController {
             @PathVariable Long driverId) {
         List<ConversationResponse> list = conversationService
                 .getDriverConversations(driverId).stream()
-                .map(ConversationResponse::from)
+                .map(this::toDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(list);
     }
@@ -67,7 +76,7 @@ public class ConversationController {
             @PathVariable Long passengerId) {
         List<ConversationResponse> list = conversationService
                 .getPassengerConversations(passengerId).stream()
-                .map(ConversationResponse::from)
+                .map(this::toDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(list);
     }
@@ -81,7 +90,7 @@ public class ConversationController {
             @PathVariable Long rideId) {
         List<ConversationResponse> list = conversationService
                 .getConversationsByRide(rideId).stream()
-                .map(ConversationResponse::from)
+                .map(this::toDto)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(list);
     }

@@ -16,15 +16,21 @@ public class ConversationResponse {
 
     public ConversationResponse() {}
 
-    /** Factory method: maps entity → DTO without exposing lazy collections. */
-    public static ConversationResponse from(Conversation c) {
+    /**
+     * Factory method: maps entity to DTO.
+     * IMPORTANT: never reads Conversation.messages here - that lazy
+     * collection is only usable inside an open transaction; reading it
+     * from the controller layer throws LazyInitializationException.
+     * The message count is supplied by a dedicated COUNT query instead.
+     */
+    public static ConversationResponse from(Conversation c, long messageCount) {
         ConversationResponse dto = new ConversationResponse();
         dto.id = c.getId();
         dto.rideId = c.getRideId();
         dto.driverId = c.getDriverId();
         dto.passengerId = c.getPassengerId();
         dto.createdAt = c.getCreatedAt();
-        dto.messageCount = c.getMessages() != null ? c.getMessages().size() : 0;
+        dto.messageCount = (int) messageCount;
         return dto;
     }
 

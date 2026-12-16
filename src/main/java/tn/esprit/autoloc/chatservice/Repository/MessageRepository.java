@@ -24,6 +24,9 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     /** Count of unread messages in a conversation. */
     long countByConversation_IdAndIsReadFalse(Long conversationId);
 
+    /** Total number of messages in a conversation (avoids touching the lazy collection). */
+    long countByConversation_Id(Long conversationId);
+
     /**
      * Bulk-mark as read all messages in a conversation
      * that were NOT sent by the reading user.
