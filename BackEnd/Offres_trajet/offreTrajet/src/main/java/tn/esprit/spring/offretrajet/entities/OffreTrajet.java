@@ -19,7 +19,8 @@ public class OffreTrajet {
     private Long id;
 
     @NotNull
-    private Long idChauffeur;     // référence logique vers le Profil (user-service)
+    @Column(nullable = false)
+    private String idChauffeur;
 
     private Long idVehicule;      // référence logique vers le véhicule (user-service), facultatif
 
@@ -62,8 +63,6 @@ public class OffreTrajet {
     @NotNull
     @Column(precision = 8, scale = 2)
     private BigDecimal prixParPlace;
-
-    private boolean reservationInstantanee;
 
     @Embedded
     private Preferences preferences = new Preferences();

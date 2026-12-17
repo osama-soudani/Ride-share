@@ -24,7 +24,7 @@ Cela démarre une base `payment_db` sur `localhost:5432` (utilisateur
 Le service valide les JWT via l'issuer configuré dans
 `application.properties` :
 ```
-spring.security.oauth2.resourceserver.jwt.issuer-uri=${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/rideshare}
+spring.security.oauth2.resourceserver.jwt.issuer-uri=${KEYCLOAK_ISSUER_URI:http://127.0.0.1:8081/realms/rideshare}
 ```
 Si Keycloak n'est pas encore en place dans votre équipe, vous pouvez
 temporairement commenter la configuration de sécurité dans
@@ -53,7 +53,7 @@ d'un solde à zéro pour un chauffeur inconnu.
 |---|---|---|
 | `SERVER_PORT` | Port d'écoute du service | 8085 |
 | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Connexion PostgreSQL | voir `application.properties` |
-| `KEYCLOAK_ISSUER_URI` | URL de l'issuer Keycloak pour la validation JWT | `http://localhost:8080/realms/rideshare` |
+| `KEYCLOAK_ISSUER_URI` | URL de l'issuer Keycloak pour la validation JWT | `http://127.0.0.1:8081/realms/rideshare` |
 | `COMMISSION_RATE` | Taux de commission appliqué (ex: 0.10 = 10%) | 0.10 |
 
 ## Endpoints

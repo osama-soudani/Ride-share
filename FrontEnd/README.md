@@ -6,7 +6,7 @@ talking to the Spring Cloud ApiGateway. One feature folder per backend service:
 | Page (route) | Backend service | Gateway prefix | Port |
 |---|---|---|---|
 | `/courses` | demandeCourse (`/api/ride-requests`) | `/api/ride-requests` (lb Eureka) | 8091* |
-| `/trajets` | offreTrajet — **placeholder, no controllers yet** | `/api/trajet` | 8089 |
+| `/trajets` | offreTrajet — chauffeur CRUD (`/api/driver-offers`) | `/api/trajet` | 8088 |
 | `/sos/demandes`, `/sos/mecaniciens`, `/sos/interventions` | sos-service (`/api/demandes-sos`, `/api/mecaniciens`, `/api/interventions`, `/api/ml`, `/api/anomalies`) | `/api/sos` → rewrite `/api` | 8090 |
 | `/payment` | payment-service (`/api/payments`) | `/api/payment` → rewrite `/api/payments` | 8085 |
 | `/rating/evaluations`, `/rating/signalements` | ratingService (`/api/evaluations`, `/api/signalements`) | `/api/rating` → rewrite `/api` | 8087 |
@@ -19,7 +19,7 @@ service's internal paths (legacy `/SOS`, `/rating`, `/payment`, `/trajet` prefix
 ## Run everything
 
 Backends must be up first (each needs its DB): Eureka `8761`, payment `8085` (PostgreSQL),
-rating `8087` (MongoDB), offreTrajet `8089` (MySQL), sos `8090` (PostgreSQL),
+rating `8087` (MongoDB), offreTrajet `8088` (H2 file database), sos `8090` (PostgreSQL),
 demandeCourse `8091` (MongoDB), ApiGateway `8086`. In dev, `proxy.conf.json` forwards `/api` → `http://localhost:8086`.
 
 ### 1. Keycloak
@@ -31,16 +31,20 @@ docker compose -f keycloak/docker-compose.yml up -d
 Imports realm `rideshare`, public client `rideshare-frontend`
 (redirect `http://localhost:4200/*`), realm roles `ADMIN`, `CHAUFFEUR`, `PASSAGER`, `MECANICIEN`,
 and dev users (password = username): `admin`, `chauffeur`, `passager`, `mecanicien`.
-Admin console: http://localhost:8080 (admin/admin).
+Admin console: http://127.0.0.1:8081 (admin/admin).
 
 The frontend config lives in `src/environments/environment.ts`
 (`keycloak.url/realm/clientId`, `apiUrl`). payment-service validates JWTs against
-`http://localhost:8080/realms/rideshare` by default — run it **without** the `dev` profile
+`http://127.0.0.1:8081/realms/rideshare` by default — run it **without** the `dev` profile
 to enforce auth, or with `--spring.profiles.active=dev` for no-JWT local testing.
 
 > **Dev fallback:** if Keycloak is unreachable at startup, the app shows a
-> “Mode dev” chip, guards pass, and no token is sent — handy to test the
-> non-secured services. Use the backend `dev` profile for payment in that case.
+> “Mode dev” chip, guards pass, and no token is sent. For offer CRUD, start
+> `offreTrajet` with the `dev` profile (fixed local driver `dev-chauffeur`):
+> `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--spring.profiles.active=dev"`
+> from `BackEnd/Offres_trajet/offreTrajet`. In a separate terminal, ensure the
+> ApiGateway is running on port `8086`; the frontend proxy sends `/api` there.
+> Use Keycloak and the default profile outside local development.
 
 ### 2. Frontend
 
@@ -70,7 +74,7 @@ npm.cmd test
 - **IDs:** payment uses UUIDs (`driverId` = Keycloak `sub` — pre-filled in the payment page);
   rating/SOS/demandeCourse expect Mongo ObjectIds (24 hex) or ≤24-char strings. The forms validate these and say so.
 - **Solde update:** `SoldeResponse` exposes no solde `id`, so the UI uses `driverId` as the `soldeId` path variable for PUT/DELETE — may need a backend fix if the entity id differs.
-- **offreTrajet** has no REST endpoints yet: `/trajets` is a placeholder page (no HTTP calls) ready to wire under `/api/trajet/**`.
+- **offreTrajet** exposes chauffeur-owned CRUD under `/api/trajet/**`; the Gateway rewrites it to `/api/driver-offers/**`.
 - Other services have no security configured yet; the token is sent anyway and will be enforced once they add the OAuth2 resource-server config (copy payment-service's `SecurityConfig`).
 
 ## Structure

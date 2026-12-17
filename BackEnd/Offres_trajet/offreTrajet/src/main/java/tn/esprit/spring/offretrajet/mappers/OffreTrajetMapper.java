@@ -9,7 +9,6 @@ public final class OffreTrajetMapper {
 
     public static OffreTrajet toEntity(OffreTrajetRequest r) {
         OffreTrajet o = new OffreTrajet();
-        o.setIdChauffeur(r.idChauffeur());
         o.setIdVehicule(r.idVehicule());
         o.setOrigine(toEntity(r.origine()));
         o.setDestination(toEntity(r.destination()));
@@ -17,7 +16,6 @@ public final class OffreTrajetMapper {
         o.setHoraireDepart(r.horaireDepart());
         o.setPlacesDisponibles(r.placesDisponibles());
         o.setPrixParPlace(r.prixParPlace());
-        o.setReservationInstantanee(r.reservationInstantanee());
         o.setPreferences(toEntity(r.preferences()));
         o.setDescription(r.description());
         return o;
@@ -28,8 +26,7 @@ public final class OffreTrajetMapper {
                 o.getId(), o.getIdChauffeur(), o.getIdVehicule(),
                 toDto(o.getOrigine()), toDto(o.getDestination()), toDto(o.getPointRencontre()),
                 o.getHoraireDepart(), o.getPlacesDisponibles(), o.getPrixParPlace(),
-                o.isReservationInstantanee(), toDto(o.getPreferences()),
-                o.getDescription(), o.getStatut());
+                toDto(o.getPreferences()), o.getDescription(), o.getStatut());
     }
 
     private static GeoPoint toEntity(GeoPointDto d) {

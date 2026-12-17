@@ -7,5 +7,6 @@ import java.util.List;
 
 public interface OffreTrajetRepository extends JpaRepository<OffreTrajet, Long> {
     List<OffreTrajet> findByStatut(StatutOffre statut);
-    List<OffreTrajet> findByIdChauffeur(Long idChauffeur);
+    List<OffreTrajet> findByIdChauffeurOrderByHoraireDepartAsc(String idChauffeur);
+    java.util.Optional<OffreTrajet> findByIdAndIdChauffeur(Long id, String idChauffeur);
 }

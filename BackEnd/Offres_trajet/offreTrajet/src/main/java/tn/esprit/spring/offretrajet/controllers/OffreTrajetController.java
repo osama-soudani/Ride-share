@@ -9,7 +9,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.spring.offretrajet.dto.*;
 import tn.esprit.spring.offretrajet.entities.OffreTrajet;
@@ -26,6 +30,9 @@ public class OffreTrajetController {
 
     private final OffreTrajetService service;
 
+    @Value("${offre.dev-driver-id:dev-chauffeur}")
+    private String devDriverId;
+
     @Operation(summary = "Publier une offre de trajet", description = "L'offre est créée avec le statut OUVERTE.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Offre créée"),
@@ -33,18 +40,31 @@ public class OffreTrajetController {
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OffreTrajetResponse creer(@Valid @RequestBody OffreTrajetRequest req) {
-        return OffreTrajetMapper.toResponse(service.creer(OffreTrajetMapper.toEntity(req)));
+    @PreAuthorize("hasAnyRole('CHAUFFEUR', 'ADMIN')")
+    public OffreTrajetResponse creer(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OffreTrajetRequest req) {
+        return OffreTrajetMapper.toResponse(service.creer(chauffeurId(jwt), OffreTrajetMapper.toEntity(req)));
     }
 
     @Operation(summary = "Lister les offres", description = "Toutes les offres, ou celles d'un chauffeur avec driverId.")
     @ApiResponse(responseCode = "200", description = "Liste des offres")
     @GetMapping
     public List<OffreTrajetResponse> lister(
-            @Parameter(description = "Identifiant du chauffeur", example = "1")
-            @RequestParam(required = false) Long driverId) {
+            @Parameter(description = "Identifiant Keycloak du chauffeur")
+            @RequestParam(required = false) String driverId) {
         List<OffreTrajet> offres = (driverId == null) ? service.lister() : service.parChauffeur(driverId);
         return offres.stream().map(OffreTrajetMapper::toResponse).toList();
+    }
+
+    @GetMapping("/mine")
+    @PreAuthorize("hasAnyRole('CHAUFFEUR', 'ADMIN')")
+    public List<OffreTrajetResponse> mesOffres(@AuthenticationPrincipal Jwt jwt) {
+        return service.mesOffres(chauffeurId(jwt)).stream().map(OffreTrajetMapper::toResponse).toList();
+    }
+
+    @GetMapping("/mine/{id}")
+    @PreAuthorize("hasAnyRole('CHAUFFEUR', 'ADMIN')")
+    public OffreTrajetResponse monOffre(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return OffreTrajetMapper.toResponse(service.trouverPourChauffeur(id, chauffeurId(jwt)));
     }
 
     @Operation(summary = "Lister les offres ouvertes", description = "Usage interne du service de matching.")
@@ -85,8 +105,11 @@ public class OffreTrajetController {
             @ApiResponse(responseCode = "409", description = "Offre non modifiable", content = @Content)
     })
     @PutMapping("/{id}")
-    public OffreTrajetResponse modifier(@PathVariable Long id, @Valid @RequestBody OffreTrajetRequest req) {
-        return OffreTrajetMapper.toResponse(service.modifier(id, OffreTrajetMapper.toEntity(req)));
+    @PreAuthorize("hasAnyRole('CHAUFFEUR', 'ADMIN')")
+    public OffreTrajetResponse modifier(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody OffreTrajetRequest req) {
+        return OffreTrajetMapper.toResponse(
+                    service.modifier(id, chauffeurId(jwt), OffreTrajetMapper.toEntity(req)));
     }
 
     @Operation(summary = "Supprimer une offre")
@@ -95,9 +118,10 @@ public class OffreTrajetController {
             @ApiResponse(responseCode = "404", description = "Offre introuvable", content = @Content)
     })
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('CHAUFFEUR', 'ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void supprimer(@PathVariable Long id) {
-        service.supprimer(id);
+    public void supprimer(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        service.supprimer(id, chauffeurId(jwt));
     }
 
     @Operation(summary = "Réduire les places disponibles",
@@ -109,8 +133,11 @@ public class OffreTrajetController {
             @ApiResponse(responseCode = "409", description = "Pas assez de places", content = @Content)
     })
     @PatchMapping("/{id}/places")
-    public OffreTrajetResponse reduirePlaces(@PathVariable Long id, @Valid @RequestBody PlacesRequest req) {
-        return OffreTrajetMapper.toResponse(service.reduirePlaces(id, req.nombre()));
+    @PreAuthorize("hasAnyRole('CHAUFFEUR', 'ADMIN')")
+    public OffreTrajetResponse reduirePlaces(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody PlacesRequest req) {
+        return OffreTrajetMapper.toResponse(
+                    service.reduirePlaces(id, chauffeurId(jwt), req.nombre()));
     }
 
     @Operation(summary = "Changer le statut d'une offre",
@@ -122,7 +149,14 @@ public class OffreTrajetController {
             @ApiResponse(responseCode = "409", description = "Transition interdite", content = @Content)
     })
     @PatchMapping("/{id}/statut")
-    public OffreTrajetResponse changerStatut(@PathVariable Long id, @Valid @RequestBody StatutRequest req) {
-        return OffreTrajetMapper.toResponse(service.changerStatut(id, req.statut()));
+    @PreAuthorize("hasAnyRole('CHAUFFEUR', 'ADMIN')")
+    public OffreTrajetResponse changerStatut(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id, @Valid @RequestBody StatutRequest req) {
+        return OffreTrajetMapper.toResponse(
+                    service.changerStatut(id, chauffeurId(jwt), req.statut()));
+    }
+
+    private String chauffeurId(Jwt jwt) {
+            return jwt == null ? devDriverId : jwt.getSubject();
     }
 }

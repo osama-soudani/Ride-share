@@ -1,19 +1,72 @@
-import { Component } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatListModule } from '@angular/material/list';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/utils/api-error';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
+import { OffreTrajet } from './models/offre-trajet.model';
+import { OffreTrajetService } from './services/offre-trajet.service';
 
-/**
- * Placeholder for offreTrajet (:8089). The backend module is a bare Spring
- * Boot skeleton today (Application class only, no controller/entity), so this
- * page intentionally performs NO HTTP calls. Replace with the real list/form
- * once the service exposes its REST endpoints under /api/trajet/**.
- */
 @Component({
   templateUrl: './trajet-page.html',
   styleUrl: './trajet-page.css',
   selector: 'app-trajet-page',
-  imports: [MatCardModule, MatIconModule, MatButtonModule, MatListModule],
+  imports: [
+    DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatCardModule,
+    MatIconModule, MatProgressSpinnerModule, MatTableModule,
+  ],
 })
-export class TrajetPage {}
+export class TrajetPage implements OnInit {
+  private readonly service = inject(OffreTrajetService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
+
+  protected readonly offres = signal<OffreTrajet[]>([]);
+  protected readonly erreur = signal('');
+  protected readonly chargement = signal(false);
+  protected readonly columns = ['trajet', 'depart', 'places', 'prix', 'statut', 'actions'];
+
+  ngOnInit(): void {
+    this.charger();
+  }
+
+  protected charger(): void {
+    this.chargement.set(true);
+    this.service.mesOffres().subscribe({
+      next: (offres) => {
+        this.offres.set(offres);
+        this.erreur.set('');
+        this.chargement.set(false);
+      },
+      error: (error) => {
+        this.erreur.set(apiErrorMessage(error));
+        this.chargement.set(false);
+      },
+    });
+  }
+
+  protected supprimer(offre: OffreTrajet): void {
+    this.dialog.open(ConfirmDialog, {
+      data: {
+        title: 'Supprimer l’offre',
+        message: `Supprimer l’offre ${offre.origine.ville} → ${offre.destination.ville} ?`,
+        confirmLabel: 'Supprimer',
+      },
+    }).afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+      this.service.supprimer(offre.id).subscribe({
+        next: () => {
+          this.snack.open('Offre supprimée', undefined, { duration: 2500 });
+          this.charger();
+        },
+        error: (error) => this.erreur.set(apiErrorMessage(error)),
+      });
+    });
+  }
+}

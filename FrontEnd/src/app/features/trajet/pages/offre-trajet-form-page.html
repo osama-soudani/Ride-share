@@ -1,0 +1,105 @@
+<div class="page">
+  <div class="page-header">
+    <h1>{{ id ? 'Modifier une offre de trajet' : 'Nouvelle offre de trajet' }}</h1>
+  </div>
+
+  @if (erreur()) { <p class="error-banner">{{ erreur() }}</p> }
+  @if (chargement()) { <p>Chargement de l’offre…</p> }
+
+  @if (!chargement()) {
+    <mat-card appearance="outlined" class="form-card-narrow">
+      <mat-card-content>
+        <form [formGroup]="form" (ngSubmit)="enregistrer()" class="form-grid">
+          <fieldset class="geo">
+            <legend>Départ</legend>
+            <mat-form-field appearance="outline">
+              <mat-label>Ville de départ</mat-label>
+              <input matInput formControlName="origineVille" />
+              @if (form.controls.origineVille.hasError('required')) { <mat-error>La ville est requise.</mat-error> }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Adresse (facultative)</mat-label>
+              <input matInput formControlName="origineAdresse" />
+            </mat-form-field>
+          </fieldset>
+
+          <fieldset class="geo">
+            <legend>Destination</legend>
+            <mat-form-field appearance="outline">
+              <mat-label>Ville de destination</mat-label>
+              <input matInput formControlName="destinationVille" />
+              @if (form.controls.destinationVille.hasError('required')) { <mat-error>La ville est requise.</mat-error> }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Adresse (facultative)</mat-label>
+              <input matInput formControlName="destinationAdresse" />
+            </mat-form-field>
+          </fieldset>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Date et heure de départ</mat-label>
+            <input matInput type="datetime-local" [min]="minDateTime" formControlName="horaireDepart" />
+            @if (form.controls.horaireDepart.hasError('required')) {
+              <mat-error>La date de départ est requise.</mat-error>
+            }
+            @if (form.controls.horaireDepart.hasError('future')) {
+              <mat-error>La date de départ doit être dans le futur.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="two-cols">
+            <mat-form-field appearance="outline">
+              <mat-label>Places disponibles</mat-label>
+              <input matInput type="number" min="1" max="8" formControlName="placesDisponibles" />
+              @if (form.controls.placesDisponibles.invalid && form.controls.placesDisponibles.touched) {
+                <mat-error>Choisissez entre 1 et 8 places.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Prix par place (TND)</mat-label>
+              <input matInput type="number" min="0.01" max="1000" step="0.01" formControlName="prixParPlace" />
+              @if (form.controls.prixParPlace.invalid && form.controls.prixParPlace.touched) {
+                <mat-error>Le prix doit être supérieur à 0 et inférieur ou égal à 1000 TND.</mat-error>
+              }
+            </mat-form-field>
+          </div>
+
+          <fieldset class="geo">
+            <legend>Préférences du trajet</legend>
+            <mat-checkbox formControlName="climatisation">Climatisation</mat-checkbox>
+            <mat-checkbox formControlName="fumeurAutorise">Fumeurs autorisés</mat-checkbox>
+            <div class="preference-field">
+              <span class="preference-label">Animaux autorisés ?</span>
+              <mat-radio-group formControlName="animauxAutorises" aria-label="Animaux autorisés">
+                <mat-radio-button [value]="true">Oui</mat-radio-button>
+                <mat-radio-button [value]="false">Non</mat-radio-button>
+              </mat-radio-group>
+            </div>
+            <mat-form-field appearance="outline">
+              <mat-label>Préférence de genre</mat-label>
+              <mat-select formControlName="preferenceGenre">
+                @for (genre of genres; track genre.value) {
+                  <mat-option [value]="genre.value">{{ genre.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </fieldset>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Description (facultative)</mat-label>
+            <textarea matInput rows="3" maxlength="500" formControlName="description"></textarea>
+          </mat-form-field>
+
+          <div class="actions-cell">
+            <button mat-flat-button color="primary" type="submit" [disabled]="enregistrement()">
+              @if (enregistrement()) { Enregistrement… } @else {
+              {{ id ? 'Enregistrer' : 'Créer l’offre' }}
+              }
+            </button>
+            <a mat-stroked-button routerLink="/trajets">Retour</a>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

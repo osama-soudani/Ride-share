@@ -22,8 +22,9 @@ const CARDS: ServiceCard[] = [
   },
   {
     title: 'Offres de trajet',
-    description: 'Offres de trajets interurbains (service en attente d’implémentation).',
-    icon: 'route', link: '/trajets', service: 'offreTrajet · :8089', roles: null,
+    description: 'Créer et gérer les offres de trajets publiées par le chauffeur.',
+    icon: 'route', link: '/trajets', service: 'offreTrajet · :8088',
+    roles: [ROLES.CHAUFFEUR, ROLES.ADMIN],
   },
   {
     title: 'SOS — Demandes',

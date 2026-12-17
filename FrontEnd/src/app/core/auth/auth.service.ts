@@ -14,8 +14,8 @@ export const ROLES = {
  *
  * Dev fallback: if Keycloak is disabled or unreachable at startup, the app
  * switches to `devMode` instead of blocking — every guard passes and no
- * Authorization header is sent. That keeps the template usable while the
- * backend runs with the payment-service `dev` profile (JWT validation off).
+ * Authorization header is sent. Local backend services must be started with
+ * their `dev` profile so the unauthenticated development requests are accepted.
  * In production (Keycloak up), `devMode` stays false and guards enforce login.
  */
 @Injectable({ providedIn: 'root' })

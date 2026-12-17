@@ -24,11 +24,21 @@ export const routes: Routes = [
     canActivate: [roleGuard([ROLES.PASSAGER, ROLES.ADMIN])],
   },
 
-  // offreTrajet (:8089) — backend not implemented yet, placeholder page
+  // Chauffeur offer management.
+  {
+    path: 'trajets/new',
+    loadComponent: () => import('./features/trajet/pages/offre-trajet-form-page').then((m) => m.OffreTrajetFormPage),
+    canActivate: [roleGuard([ROLES.CHAUFFEUR, ROLES.ADMIN])],
+  },
+  {
+    path: 'trajets/:id/edit',
+    loadComponent: () => import('./features/trajet/pages/offre-trajet-form-page').then((m) => m.OffreTrajetFormPage),
+    canActivate: [roleGuard([ROLES.CHAUFFEUR, ROLES.ADMIN])],
+  },
   {
     path: 'trajets',
     loadComponent: () => import('./features/trajet/trajet-page').then((m) => m.TrajetPage),
-    canActivate: [authGuard],
+    canActivate: [roleGuard([ROLES.CHAUFFEUR, ROLES.ADMIN])],
   },
 
   // sos-service (:8090)

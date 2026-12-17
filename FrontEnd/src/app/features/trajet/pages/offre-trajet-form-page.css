@@ -1,0 +1,7 @@
+:host { display: block; }
+.form-grid { gap: 10px; }
+fieldset.geo { display: grid; gap: 4px; }
+.preference-field { display: grid; gap: 6px; margin: 4px 0 8px; }
+.preference-label { font-size: .9rem; font-weight: 500; }
+mat-radio-group { display: flex; gap: 18px; }
+.actions-cell { display: flex; gap: 10px; }

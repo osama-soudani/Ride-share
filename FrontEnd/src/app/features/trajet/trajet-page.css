@@ -1,8 +1,9 @@
 :host { display: block; }
-
-mat-card-avatar {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 46px; height: 46px; border-radius: 14px;
-  background: linear-gradient(135deg, #ffb020, #e08a00);
-  color: #fff;
+.full-width { width: 100%; }
+.muted { color: var(--mat-sys-on-surface-variant); font-size: .85rem; margin-top: 4px; }
+.actions-cell { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+.empty-cell { text-align: center; padding: 24px; }
+@media (max-width: 720px) {
+  mat-card { overflow-x: auto; }
+  table { min-width: 680px; }
 }

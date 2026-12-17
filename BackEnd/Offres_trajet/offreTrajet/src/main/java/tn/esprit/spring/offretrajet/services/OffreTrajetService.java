@@ -21,19 +21,26 @@ public class OffreTrajetService {
 
     private final OffreTrajetRepository repo;
 
-    public OffreTrajet creer(OffreTrajet o) {
+    public OffreTrajet creer(String idChauffeur, OffreTrajet o) {
         if (o.getPlacesDisponibles() < 1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Au moins une place est requise");
         if (!o.getHoraireDepart().isAfter(LocalDateTime.now()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'horaire de départ doit être dans le futur");
         o.setId(null);
+        o.setIdChauffeur(idChauffeur);
         o.setStatut(StatutOffre.OUVERTE);
         return repo.save(o);
     }
 
     public List<OffreTrajet> lister()                    { return repo.findAll(); }
     public List<OffreTrajet> actives()                   { return repo.findByStatut(StatutOffre.OUVERTE); }
-    public List<OffreTrajet> parChauffeur(Long idChauf)  { return repo.findByIdChauffeur(idChauf); }
+    public List<OffreTrajet> parChauffeur(String idChauffeur) {
+        return repo.findByIdChauffeurOrderByHoraireDepartAsc(idChauffeur);
+    }
+
+    public List<OffreTrajet> mesOffres(String idChauffeur) {
+        return parChauffeur(idChauffeur);
+    }
 
     public OffreTrajet trouver(Long id) {
         return repo.findById(id).orElseThrow(() ->
@@ -59,8 +66,13 @@ public class OffreTrajetService {
                 .divide(BigDecimal.valueOf(2), 1, RoundingMode.UNNECESSARY);
     }
 
-    public OffreTrajet modifier(Long id, OffreTrajet data) {
-        OffreTrajet o = trouver(id);
+    public OffreTrajet trouverPourChauffeur(Long id, String idChauffeur) {
+        return repo.findByIdAndIdChauffeur(id, idChauffeur).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Offre introuvable : " + id));
+    }
+
+    public OffreTrajet modifier(Long id, String idChauffeur, OffreTrajet data) {
+        OffreTrajet o = trouverPourChauffeur(id, idChauffeur);
         if (o.getStatut() != StatutOffre.OUVERTE)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Seule une offre ouverte peut être modifiée");
         o.setIdVehicule(data.getIdVehicule());
@@ -70,19 +82,18 @@ public class OffreTrajetService {
         o.setHoraireDepart(data.getHoraireDepart());
         o.setPlacesDisponibles(data.getPlacesDisponibles());
         o.setPrixParPlace(data.getPrixParPlace());
-        o.setReservationInstantanee(data.isReservationInstantanee());
         o.setPreferences(data.getPreferences());
         o.setDescription(data.getDescription());
         return repo.save(o);
     }
 
-    public void supprimer(Long id) {
-        repo.delete(trouver(id));
+    public void supprimer(Long id, String idChauffeur) {
+        repo.delete(trouverPourChauffeur(id, idChauffeur));
     }
 
     @Transactional
-    public OffreTrajet reduirePlaces(Long id, int nombre) {
-        OffreTrajet o = trouver(id);
+    public OffreTrajet reduirePlaces(Long id, String idChauffeur, int nombre) {
+        OffreTrajet o = trouverPourChauffeur(id, idChauffeur);
         if (o.getStatut() != StatutOffre.OUVERTE || o.getPlacesDisponibles() < nombre)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Pas assez de places disponibles");
         o.setPlacesDisponibles(o.getPlacesDisponibles() - nombre);
@@ -91,8 +102,8 @@ public class OffreTrajetService {
     }
 
     @Transactional
-    public OffreTrajet changerStatut(Long id, StatutOffre nouveau) {
-        OffreTrajet o = trouver(id);
+    public OffreTrajet changerStatut(Long id, String idChauffeur, StatutOffre nouveau) {
+        OffreTrajet o = trouverPourChauffeur(id, idChauffeur);
         if (!transitionValide(o.getStatut(), nouveau))
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Transition interdite : " + o.getStatut() + " -> " + nouveau);

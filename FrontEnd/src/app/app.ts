@@ -21,7 +21,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { label: 'Tableau de bord', icon: 'dashboard', link: '/', roles: null },
   { label: 'Demandes de course', icon: 'local_taxi', link: '/courses', roles: [ROLES.PASSAGER, ROLES.CHAUFFEUR, ROLES.ADMIN] },
-  { label: 'Offres de trajet', icon: 'route', link: '/trajets', roles: null },
+  { label: 'Offres de trajet', icon: 'route', link: '/trajets', roles: [ROLES.CHAUFFEUR, ROLES.ADMIN] },
   { label: 'Demandes SOS', icon: 'sos', link: '/sos/demandes', roles: [ROLES.CHAUFFEUR, ROLES.MECANICIEN, ROLES.ADMIN, ROLES.PASSAGER] },
   { label: 'Mécaniciens', icon: 'build', link: '/sos/mecaniciens', roles: [ROLES.MECANICIEN, ROLES.ADMIN] },
   { label: 'Interventions', icon: 'handyman', link: '/sos/interventions', roles: [ROLES.MECANICIEN, ROLES.ADMIN] },
