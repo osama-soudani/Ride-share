@@ -4,7 +4,7 @@ export const environment = {
   apiUrl: '',
   keycloak: {
     enabled: true,
-    url: 'http://localhost:8080',
+    url: 'http://localhost:8180',
     realm: 'rideshare',
     clientId: 'rideshare-frontend',
   },

@@ -31,12 +31,17 @@ docker compose -f keycloak/docker-compose.yml up -d
 Imports realm `rideshare`, public client `rideshare-frontend`
 (redirect `http://localhost:4200/*`), realm roles `ADMIN`, `CHAUFFEUR`, `PASSAGER`, `MECANICIEN`,
 and dev users (password = username): `admin`, `chauffeur`, `passager`, `mecanicien`.
-Admin console: http://localhost:8080 (admin/admin).
+Admin console: http://localhost:8180 (admin/admin).
 
 The frontend config lives in `src/environments/environment.ts`
 (`keycloak.url/realm/clientId`, `apiUrl`). payment-service validates JWTs against
-`http://localhost:8080/realms/rideshare` by default — run it **without** the `dev` profile
+`http://localhost:8180/realms/rideshare` by default — run it **without** the `dev` profile
 to enforce auth, or with `--spring.profiles.active=dev` for no-JWT local testing.
+
+The Angular development server uses `environment.development.ts`, which disables
+Keycloak for local UI testing. Production builds use `environment.ts` and keep
+Keycloak enabled. To call payment endpoints without a JWT, run payment-service
+with its `dev` Spring profile as well.
 
 > **Dev fallback:** if Keycloak is unreachable at startup, the app shows a
 > “Mode dev” chip, guards pass, and no token is sent — handy to test the
