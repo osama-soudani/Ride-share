@@ -1,6 +1,6 @@
 package com.rideshare.sos.repository;
 
-import com.rideshare.sos.entity.Mecanicien;
+import com.rideshare.sos.entity.MLocation;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -11,7 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface MecanicienRepository extends JpaRepository<Mecanicien, Long> {
+public interface ProfilMecanicienRepository extends JpaRepository<MLocation, Long> {
 
     /**
      * Mechanics who are ACTIF, available, have one of the accepted specialties and are within
@@ -35,6 +35,11 @@ public interface MecanicienRepository extends JpaRepository<Mecanicien, Long> {
 
     /** Locks the row so two simultaneous assignments cannot take the same mechanic. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select m from Mecanicien m where m.id = :id")
-    Optional<Mecanicien> findByIdForUpdate(@Param("id") Long id);
+    @Query("select m from MLocation m where m.id = :id")
+    Optional<MLocation> findByIdForUpdate(@Param("id") Long id);
+
+    /** Profile linked to a Keycloak account (JWT sub). */
+    Optional<MLocation> findByIdCompte(String idCompte);
+
+    boolean existsByIdCompte(String idCompte);
 }

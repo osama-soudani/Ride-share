@@ -32,6 +32,17 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Conflict", ex.getMessage());
     }
 
+    @ExceptionHandler(InvalidAccountException.class)
+    public ProblemDetail handleInvalidAccount(InvalidAccountException ex) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid Keycloak account", ex.getMessage());
+    }
+
+    @ExceptionHandler(KeycloakUnavailableException.class)
+    public ProblemDetail handleKeycloakUnavailable(KeycloakUnavailableException ex) {
+        log.warn("Keycloak check failed: {}", ex.getMessage());
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Keycloak unavailable", ex.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleIntegrity(DataIntegrityViolationException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", "The operation violates a database constraint");

@@ -9,22 +9,14 @@ import jakarta.validation.constraints.*;
 
 import java.util.Set;
 
-@Schema(description = "Data used to create or fully replace a mechanic")
-public record MecanicienRequest(
+@Schema(description = "Data used to create or fully replace a mechanic profile")
+public record ProfilMecanicienRequest(
 
-        @Schema(description = "auth-service account id", example = "665f1c2e8b3a4d0012ab34cd")
-        @Size(max = 24, message = "idCompte must be at most 24 characters")
+        @Schema(description = "Keycloak user id of the mechanic (JWT sub)",
+                example = "55555555-5555-4555-8555-555555555555")
+        @NotBlank(message = "idCompte is required")
+        @Size(max = 36, message = "idCompte must be at most 36 characters")
         String idCompte,
-
-        @Schema(example = "Karim Mansour")
-        @NotBlank(message = "nom is required")
-        @Size(max = 100, message = "nom must be at most 100 characters")
-        String nom,
-
-        @Schema(example = "+21620123456")
-        @NotBlank(message = "telephone is required")
-        @Size(max = 20, message = "telephone must be at most 20 characters")
-        String telephone,
 
         @NotEmpty(message = "at least one specialite is required")
         Set<Specialite> specialites,
