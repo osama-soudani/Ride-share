@@ -24,9 +24,7 @@ public class DemandeCourseService {
     public DemandeCourse creer(DemandeCourseRequest req) {
         DemandeCourse d = new DemandeCourse();
         d.setIdPassager(req.idPassager());
-        d.setDepart(req.depart());
-        d.setDestination(req.destination());
-        d.setPrixPropose(req.prixPropose());
+        appliquerTrajet(d, req);
         d.setStatut(StatutDemande.EN_ATTENTE);
         d.setDateCreation(Instant.now());
         return repository.save(d);
@@ -56,10 +54,18 @@ public class DemandeCourseService {
         if (d.getStatut() != StatutDemande.EN_ATTENTE) {
             throw new InvalidStateException("Seule une demande EN_ATTENTE peut être modifiée (statut actuel : " + d.getStatut() + ")");
         }
-        d.setDepart(req.depart());
-        d.setDestination(req.destination());
-        d.setPrixPropose(req.prixPropose());
+        appliquerTrajet(d, req);
         return repository.save(d);
+    }
+
+    /** Copie départ + destination de la requête vers la demande. */
+    private void appliquerTrajet(DemandeCourse d, DemandeCourseRequest req) {
+        d.setDepartAdresse(req.departAdresse());
+        d.setDepartLatitude(req.departLatitude());
+        d.setDepartLongitude(req.departLongitude());
+        d.setDestinationAdresse(req.destinationAdresse());
+        d.setDestinationLatitude(req.destinationLatitude());
+        d.setDestinationLongitude(req.destinationLongitude());
     }
 
     public DemandeCourse changerStatut(String id, StatutDemande nouveau) {
