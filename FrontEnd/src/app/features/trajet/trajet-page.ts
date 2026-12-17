@@ -9,9 +9,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
-import { apiErrorMessage } from '../../../core/utils/api-error';
-import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
+import { apiErrorMessage } from '../../core/utils/api-error';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { OffreTrajet, TrajetService } from './trajet.service';
+import { MatListModule } from '@angular/material/list';
 
 @Component({
   selector: 'app-trajet-page',
@@ -20,7 +21,7 @@ import { OffreTrajet, TrajetService } from './trajet.service';
   imports: [
     ReactiveFormsModule,
     MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatIconModule, MatSelectModule, MatSnackBar,
+    MatButtonModule, MatIconModule, MatSelectModule,MatListModule
   ],
 })
 export class TrajetPage implements OnInit {

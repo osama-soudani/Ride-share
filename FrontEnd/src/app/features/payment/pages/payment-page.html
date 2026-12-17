@@ -30,8 +30,8 @@
             } @else {
               <button mat-stroked-button (click)="consulter(auth.userId())"><mat-icon>refresh</mat-icon> Charger mon solde</button>
             }
-
-            <div class="can-see-status" *ngIf="peutVoir()">
+@if(peutVoir()) {
+            <div class="can-see-status" >
               <mat-icon>{{ peutVoir()!.allowed ? 'check_circle' : 'error' }}</mat-icon>
               <span>
                 @if (peutVoir()!.allowed) {
@@ -40,7 +40,7 @@
                   Solde insuffisant pour voir les courses : {{ peutVoir()!.currentBalance | number:'1.0-0' }} RC / {{ peutVoir()!.minimumRequired }} RC requis.
                 }
               </span>
-            </div>
+            </div>}
           </div>
         </mat-card-content>
       </mat-card>

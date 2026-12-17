@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -31,9 +31,9 @@ import { SoldeDialog } from '../dialogs/solde-dialog';
   styleUrl: './payment-page.css',
   selector: 'app-payment-page',
   imports: [
-    DecimalPipe, FormsModule, MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
+    DecimalPipe, DatePipe, FormsModule, MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
     MatButtonModule, MatIconModule, MatPaginatorModule, MatProgressSpinnerModule, MatTabsModule,
-    CommissionDialog, CreateRideFeeDialog, RechargeDialog, SoldeDialog,
+    CommissionDialog, CreateRideFeeDialog, RechargeDialog, SoldeDialog
   ],
 })
 export class PaymentPage implements OnInit {
