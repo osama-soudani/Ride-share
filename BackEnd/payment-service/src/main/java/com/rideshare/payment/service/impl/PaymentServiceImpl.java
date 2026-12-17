@@ -1,6 +1,8 @@
 package com.rideshare.payment.service.impl;
 
+import com.rideshare.payment.dto.CanSeeRidesResponse;
 import com.rideshare.payment.dto.CommissionRequest;
+import com.rideshare.payment.dto.CreateRideRequest;
 import com.rideshare.payment.dto.RechargeRequest;
 import com.rideshare.payment.dto.SoldeCreateRequest;
 import com.rideshare.payment.dto.SoldeResponse;
@@ -35,11 +37,28 @@ public class PaymentServiceImpl implements PaymentService {
     private final TransactionRepository transactionRepository;
 
     /**
-     * Taux de commission appliqué par la plateforme, externalisé dans
-     * application.properties (ex: commission.rate=0.10 pour 10%).
+     * Taux de commission appliqué par la plateforme (10% par défaut).
      */
-    @Value("${commission.rate}")
+    @Value("${commission.rate:0.10}")
     private BigDecimal commissionRate;
+
+    /**
+     * Frais forfaitaire pour créer une course (50 RC par défaut).
+     */
+    @Value("${ride.create.fee:50}")
+    private BigDecimal rideCreateFee;
+
+    /**
+     * Solde minimum pour voir les courses disponibles (100 RC par défaut).
+     */
+    @Value("${min.balance.to.see.rides:100}")
+    private BigDecimal minBalanceToSeeRides;
+
+    /**
+     * Montant minimum de recharge (1000 RC = 10 TND par défaut).
+     */
+    @Value("${min.recharge.amount:1000}")
+    private BigDecimal minRechargeAmount;
 
     @Override
     @Transactional(readOnly = true)
@@ -51,6 +70,14 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public TransactionResponse recharger(RechargeRequest request) {
+        if (request.montant().compareTo(minRechargeAmount) < 0) {
+            throw new InsufficientBalanceException(
+                    request.driverId(),
+                    request.montant(),
+                    minRechargeAmount
+            );
+        }
+
         SoldeChauffeur solde = getOuCreerSoldeForUpdate(request.driverId());
 
         solde.setMontant(solde.getMontant().add(request.montant()));
@@ -62,6 +89,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .type(TypeTransaction.RECHARGE)
                 .montant(request.montant())
                 .idCourseRef(null)
+                .idReference(null)
                 .date(Instant.now())
                 .build();
         transactionRepository.save(transaction);
@@ -72,8 +100,6 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public TransactionResponse preleverCommission(CommissionRequest request) {
-        // Verrou pessimiste : empêche deux prélèvements concurrents sur le même
-        // chauffeur de lire un solde périmé et de le débiter deux fois à tort.
         SoldeChauffeur solde = getOuCreerSoldeForUpdate(request.driverId());
 
         BigDecimal montantCommission = request.montantCourse()
@@ -81,8 +107,6 @@ public class PaymentServiceImpl implements PaymentService {
                 .setScale(2, RoundingMode.HALF_UP);
 
         if (solde.getMontant().compareTo(montantCommission) < 0) {
-            // Solde insuffisant : on NE modifie rien et on remonte l'erreur,
-            // traduite en HTTP 402 par le GlobalExceptionHandler.
             throw new InsufficientBalanceException(request.driverId(), solde.getMontant(), montantCommission);
         }
 
@@ -95,11 +119,46 @@ public class PaymentServiceImpl implements PaymentService {
                 .type(TypeTransaction.COMMISSION)
                 .montant(montantCommission)
                 .idCourseRef(request.courseId())
+                .idReference(null)
                 .date(Instant.now())
                 .build();
         transactionRepository.save(transaction);
 
         return toTransactionResponse(transaction);
+    }
+
+    @Override
+    @Transactional
+    public TransactionResponse preleverFraisCreationRide(CreateRideRequest request) {
+        SoldeChauffeur solde = getOuCreerSoldeForUpdate(request.driverId());
+
+        if (solde.getMontant().compareTo(rideCreateFee) < 0) {
+            throw new InsufficientBalanceException(request.driverId(), solde.getMontant(), rideCreateFee);
+        }
+
+        solde.setMontant(solde.getMontant().subtract(rideCreateFee));
+        solde.setDateMaj(Instant.now());
+        soldeRepository.save(solde);
+
+        Transaction transaction = Transaction.builder()
+                .solde(solde)
+                .type(TypeTransaction.CREATE_RIDE)
+                .montant(rideCreateFee)
+                .idCourseRef(null)
+                .idReference(request.rideId())
+                .date(Instant.now())
+                .build();
+        transactionRepository.save(transaction);
+
+        return toTransactionResponse(transaction);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CanSeeRidesResponse peutVoirLesCourses(UUID driverId) {
+        SoldeChauffeur solde = getOuCreerSolde(driverId);
+        boolean allowed = solde.getMontant().compareTo(minBalanceToSeeRides) >= 0;
+        return new CanSeeRidesResponse(allowed, solde.getMontant(), minBalanceToSeeRides);
     }
 
     @Override

@@ -1,6 +1,8 @@
 package com.rideshare.payment.controller;
 
+import com.rideshare.payment.dto.CanSeeRidesResponse;
 import com.rideshare.payment.dto.CommissionRequest;
+import com.rideshare.payment.dto.CreateRideRequest;
 import com.rideshare.payment.dto.RechargeRequest;
 import com.rideshare.payment.dto.SoldeCreateRequest;
 import com.rideshare.payment.dto.SoldeResponse;
@@ -59,9 +61,22 @@ public class PaymentController {
     }
 
     @GetMapping("/balance/{driverId}")
-    public ResponseEntity<SoldeResponse> consulterSolde(@PathVariable UUID driverId,@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<SoldeResponse> consulterSolde(@PathVariable UUID driverId, @AuthenticationPrincipal Jwt jwt) {
         verifierAccesPropreCompteOuAdmin(driverId, jwt);
         return ResponseEntity.ok(paymentService.consulterSolde(driverId));
+    }
+
+    /**
+     * Vérifie si un chauffeur peut voir les courses disponibles
+     * (solde >= minimum requis, par défaut 100 RC).
+     */
+    @GetMapping("/balance/{driverId}/can-see-rides")
+    public ResponseEntity<CanSeeRidesResponse> peutVoirLesCourses(
+            @PathVariable UUID driverId,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        verifierAccesPropreCompteOuAdmin(driverId, jwt);
+        return ResponseEntity.ok(paymentService.peutVoirLesCourses(driverId));
     }
 
     @PostMapping("/recharge")
@@ -70,11 +85,25 @@ public class PaymentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-
+    /**
+     * Prélève la commission (10% du montantCourse) à la clôture d'une course.
+     * Appelé par Demande_course ou Offres_trajet.
+     */
     @PostMapping("/commission")
     @PreAuthorize("hasAuthority('ROLE_SERVICE_INTERNAL') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<TransactionResponse> preleverCommission(@Valid @RequestBody CommissionRequest request) {
         TransactionResponse response = paymentService.preleverCommission(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Prélève les frais forfaitaires de création de course (50 RC).
+     * Appelé par Demande_course ou Offres_trajet.
+     */
+    @PostMapping("/create-ride-fee")
+    @PreAuthorize("hasAuthority('ROLE_SERVICE_INTERNAL') or hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<TransactionResponse> preleverFraisCreationRide(@Valid @RequestBody CreateRideRequest request) {
+        TransactionResponse response = paymentService.preleverFraisCreationRide(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 

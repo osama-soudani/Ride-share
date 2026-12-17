@@ -42,6 +42,13 @@ public class Transaction {
     @Column(name = "id_course_ref")
     private UUID idCourseRef;
 
+    /**
+     * Référence générique à une offre ou une course créée. Rempli pour une
+     * transaction de type CREATE_RIDE ; nul autrement.
+     */
+    @Column(name = "id_reference")
+    private UUID idReference;
+
     @Column(name = "date_transaction", nullable = false)
     private Instant date;
 }
