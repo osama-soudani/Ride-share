@@ -6,12 +6,12 @@ import com.rideshare.sos.common.geo.GeometryUtils;
 import com.rideshare.sos.dto.response.CandidatResponse;
 import com.rideshare.sos.dto.response.DemandeSOSResponse;
 import com.rideshare.sos.entity.DemandeSOS;
-import com.rideshare.sos.entity.Mecanicien;
+import com.rideshare.sos.entity.MLocation;
 import com.rideshare.sos.entity.enums.StatutDemandeSOS;
 import com.rideshare.sos.mapper.DemandeSOSMapper;
 import com.rideshare.sos.repository.CandidatProjection;
 import com.rideshare.sos.repository.DemandeSOSRepository;
-import com.rideshare.sos.repository.MecanicienRepository;
+import com.rideshare.sos.repository.ProfilMecanicienRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Service;
@@ -26,11 +26,11 @@ import java.util.List;
 public class DispatchService {
 
     private final DemandeSOSRepository demandeRepository;
-    private final MecanicienRepository mecanicienRepository;
+    private final ProfilMecanicienRepository mecanicienRepository;
     private final EntityManager entityManager;
 
     public DispatchService(DemandeSOSRepository demandeRepository,
-                           MecanicienRepository mecanicienRepository,
+                           ProfilMecanicienRepository mecanicienRepository,
                            EntityManager entityManager) {
         this.demandeRepository = demandeRepository;
         this.mecanicienRepository = mecanicienRepository;
@@ -72,7 +72,7 @@ public class DispatchService {
             }
         }
 
-        Mecanicien mecanicien = mecanicienRepository.findById(chosenId)
+        MLocation mecanicien = mecanicienRepository.findById(chosenId)
                 .orElseThrow(() -> new ResourceNotFoundException("Mecanicien", idMecanicien));
         // Lock AND reload: he may have been taken since the search.
         entityManager.refresh(mecanicien, LockModeType.PESSIMISTIC_WRITE);
@@ -92,9 +92,9 @@ public class DispatchService {
         List<CandidatProjection> rows = mecanicienRepository.findCandidats(
                 demande.getId(), PanneSpecialites.accepted(demande.getTypePanne()));
         return rows.stream().map(row -> {
-            Mecanicien m = mecanicienRepository.findById(row.getId()).orElseThrow();
+            MLocation m = mecanicienRepository.findById(row.getId()).orElseThrow();
             double km = Math.round(row.getDistanceKm() * 100.0) / 100.0;
-            return new CandidatResponse(m.getId(), m.getNom(), m.getTelephone(),
+            return new CandidatResponse(m.getId(), m.getIdCompte(),
                     new HashSet<>(m.getSpecialites()), m.getNoteMoyenne(),
                     GeometryUtils.toDto(m.getPosition()), km);
         }).toList();

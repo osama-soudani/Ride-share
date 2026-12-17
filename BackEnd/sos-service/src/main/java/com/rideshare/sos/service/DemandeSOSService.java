@@ -10,7 +10,7 @@ import com.rideshare.sos.entity.enums.StatutDemandeSOS;
 import com.rideshare.sos.mapper.DemandeSOSMapper;
 import com.rideshare.sos.repository.DemandeSOSRepository;
 import com.rideshare.sos.repository.InterventionRepository;
-import com.rideshare.sos.repository.MecanicienRepository;
+import com.rideshare.sos.repository.ProfilMecanicienRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,11 +22,11 @@ import java.util.List;
 public class DemandeSOSService {
 
     private final DemandeSOSRepository repository;
-    private final MecanicienRepository mecanicienRepository;
+    private final ProfilMecanicienRepository mecanicienRepository;
     private final InterventionRepository interventionRepository;
 
     public DemandeSOSService(DemandeSOSRepository repository,
-                             MecanicienRepository mecanicienRepository,
+                             ProfilMecanicienRepository mecanicienRepository,
                              InterventionRepository interventionRepository) {
         this.repository = repository;
         this.mecanicienRepository = mecanicienRepository;

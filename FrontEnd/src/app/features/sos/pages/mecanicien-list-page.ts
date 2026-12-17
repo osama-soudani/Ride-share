@@ -29,7 +29,7 @@ export class MecanicienListPage implements OnInit {
   mecaniciens = signal<Mecanicien[]>([]);
   erreur = signal('');
   chargement = signal(false);
-  columns = ['nom', 'specialites', 'statut', 'rayon', 'date', 'actions'];
+  columns = ['idCompte', 'specialites', 'statut', 'rayon', 'date', 'actions'];
 
   ngOnInit(): void { this.charger(); }
 
@@ -62,7 +62,7 @@ export class MecanicienListPage implements OnInit {
   }
 
   supprimer(m: Mecanicien): void {
-    this.dialog.open(ConfirmDialog, { data: { title: 'Supprimer le mécanicien', message: `Supprimer ${m.nom} ?`, confirmLabel: 'Supprimer' } })
+    this.dialog.open(ConfirmDialog, { data: { title: 'Supprimer le mécanicien', message: `Supprimer le mécanicien #${m.id} (${m.idCompte}) ?`, confirmLabel: 'Supprimer' } })
       .afterClosed().subscribe((ok) => {
         if (!ok) return;
         this.sos.supprimerMecanicien(m.id).subscribe({

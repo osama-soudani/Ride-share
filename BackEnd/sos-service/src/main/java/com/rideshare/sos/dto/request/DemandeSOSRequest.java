@@ -12,14 +12,14 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Data used to create an SOS request. The status starts at EN_ATTENTE.")
 public record DemandeSOSRequest(
 
-        @Schema(description = "Driver id (user-service)", example = "665f1c2e8b3a4d0012ab34ce")
+        @Schema(description = "Driver id: Keycloak user id (JWT sub)", example = "11111111-1111-4111-8111-111111111111")
         @NotBlank(message = "idChauffeur is required")
-        @Size(max = 24, message = "idChauffeur must be at most 24 characters")
+        @Size(max = 36, message = "idChauffeur must be at most 36 characters")
         String idChauffeur,
 
         @Schema(description = "RideShare journey id", example = "665f1c2e8b3a4d0012ab34cf")
         @NotBlank(message = "idCourseRef is required")
-        @Size(max = 24, message = "idCourseRef must be at most 24 characters")
+        @Size(max = 36, message = "idCourseRef must be at most 36 characters")
         String idCourseRef,
 
         @NotNull(message = "typePanne is required")
