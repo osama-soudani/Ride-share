@@ -42,3 +42,12 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+
+# Keycloak local installation, runtime data, and secrets
+/keycloak/lib/
+/keycloak/data/
+/keycloak/log/
+/keycloak/logs/
+/keycloak/.env
+/keycloak/conf/keycloak.conf
