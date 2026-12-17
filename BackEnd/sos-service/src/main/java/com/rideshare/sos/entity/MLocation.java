@@ -11,21 +11,18 @@ import java.util.Set;
 
 @Entity
 @Table(name = "mecanicien")
-public class Mecanicien {
+public class MLocation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Logical reference to the auth-service account (a MongoDB ObjectId, so a String). */
-    @Column(name = "id_compte", length = 24)
+    /**
+     * Keycloak user id (JWT "sub", a 36-character UUID). Identity data (name, phone, login)
+     * lives in Keycloak; this row only keeps the operational profile used by PostGIS.
+     */
+    @Column(name = "id_compte", nullable = false, unique = true, length = 36)
     private String idCompte;
-
-    @Column(nullable = false, length = 100)
-    private String nom;
-
-    @Column(nullable = false, length = 20)
-    private String telephone;
 
     /** Stored in a small child table: mecanicien_specialites. */
     @ElementCollection(fetch = FetchType.LAZY)
@@ -62,7 +59,7 @@ public class Mecanicien {
         }
     }
 
-    public Mecanicien() {
+    public MLocation() {
     }
 
     public Long getId() { return id; }
@@ -70,12 +67,6 @@ public class Mecanicien {
 
     public String getIdCompte() { return idCompte; }
     public void setIdCompte(String idCompte) { this.idCompte = idCompte; }
-
-    public String getNom() { return nom; }
-    public void setNom(String nom) { this.nom = nom; }
-
-    public String getTelephone() { return telephone; }
-    public void setTelephone(String telephone) { this.telephone = telephone; }
 
     public Set<Specialite> getSpecialites() { return specialites; }
     public void setSpecialites(Set<Specialite> specialites) { this.specialites = specialites; }

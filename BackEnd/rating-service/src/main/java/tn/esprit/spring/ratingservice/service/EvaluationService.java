@@ -16,6 +16,9 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import tn.esprit.spring.ratingservice.config.RabbitConfig;
+import tn.esprit.spring.ratingservice.messaging.EvaluationCreatedEvent;
 
 import java.time.Instant;
 import java.util.List;
@@ -27,6 +30,7 @@ public class EvaluationService {
     private final EvaluationRepository repository;
     private final MongoTemplate mongoTemplate;
     private final MatchingClient matchingClient;
+    private final RabbitTemplate rabbitTemplate;
 
     // ---------- CREATE ----------
     public Evaluation creer(EvaluationRequest req) {
@@ -37,7 +41,7 @@ public class EvaluationService {
         matchingClient.verifierParticipation(req.idCourseRef(), req.idAuteur(), req.idCible());
 
         // DuplicateKeyException (index unique) -> 409 via GlobalExceptionHandler
-        return repository.save(Evaluation.builder()
+        Evaluation saved = repository.save(Evaluation.builder()
                 .idAuteur(req.idAuteur())
                 .idCible(req.idCible())
                 .idCourseRef(req.idCourseRef())
@@ -45,6 +49,16 @@ public class EvaluationService {
                 .commentaire(req.commentaire())
                 .date(Instant.now())
                 .build());
+
+        rabbitTemplate.convertAndSend(
+                RabbitConfig.EXCHANGE,
+                RabbitConfig.ROUTING_KEY,
+                new EvaluationCreatedEvent(
+                        String.valueOf(saved.getId()),
+                        String.valueOf(saved.getIdCible()),
+                        saved.getNote()));
+
+        return saved;
     }
 
     // ---------- READ ----------

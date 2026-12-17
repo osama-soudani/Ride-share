@@ -3,12 +3,12 @@
   <mat-dialog-content class="form-grid dialog-content-lg">
     @if (data.mode === 'create') {
       <mat-form-field appearance="outline">
-        <mat-label>ID chauffeur (max 24 car.)</mat-label>
-        <input matInput formControlName="idChauffeur" />
-        <mat-hint>Le backend attend une référence user-service (≤ 24 caractères), pas l’UUID Keycloak.</mat-hint>
+        <mat-label>ID chauffeur (compte Keycloak)</mat-label>
+        <input matInput formControlName="idChauffeur" [readonly]="!!currentUserId" />
+        <mat-hint>{{ currentUserId ? 'Rempli automatiquement avec votre identifiant Keycloak.' : 'Mode dev : saisir l’UUID Keycloak du chauffeur (max 36 car.).' }}</mat-hint>
       </mat-form-field>
       <mat-form-field appearance="outline">
-        <mat-label>ID course de référence (max 24 car.)</mat-label>
+        <mat-label>ID course de référence (max 36 car.)</mat-label>
         <input matInput formControlName="idCourseRef" />
       </mat-form-field>
     }

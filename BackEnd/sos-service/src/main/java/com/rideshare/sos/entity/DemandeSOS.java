@@ -21,10 +21,10 @@ public class DemandeSOS {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "id_chauffeur", nullable = false, length = 24)
+    @Column(name = "id_chauffeur", nullable = false, length = 36)
     private String idChauffeur;
 
-    @Column(name = "id_course_ref", nullable = false, length = 24)
+    @Column(name = "id_course_ref", nullable = false, length = 36)
     private String idCourseRef;
 
     @Enumerated(EnumType.STRING)

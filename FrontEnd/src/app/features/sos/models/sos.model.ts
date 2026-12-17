@@ -49,11 +49,11 @@ export interface DemandeSOSUpdateRequest {
   idMecanicien?: number | null;
 }
 
+/** Operational profile of a mechanic. Identity (name, phone, login) lives in Keycloak. */
 export interface Mecanicien {
   id: number;
-  idCompte?: string | null;
-  nom: string;
-  telephone: string;
+  /** Keycloak user id (JWT sub, UUID up to 36 chars). */
+  idCompte: string;
   specialites: Specialite[];
   position: GeoPointDto;
   rayonInterventionKm: number;
@@ -64,9 +64,7 @@ export interface Mecanicien {
 }
 
 export interface MecanicienRequest {
-  idCompte?: string | null;
-  nom: string;
-  telephone: string;
+  idCompte: string;
   specialites: Specialite[];
   position: GeoPointDto;
   rayonInterventionKm: number;
@@ -109,8 +107,7 @@ export interface TerminerRequest {
 
 export interface Candidat {
   idMecanicien: number;
-  nom: string;
-  telephone: string;
+  idCompte: string;
   specialites: Specialite[];
   noteMoyenne?: number | null;
   position: GeoPointDto;

@@ -17,7 +17,7 @@
   <div class="actions-cell"><button mat-stroked-button (click)="chargerProches()">Charger les candidats</button></div>
   @for (c of candidats(); track c.idMecanicien) {
     <p class="candidate-row">
-      <span><strong>{{ c.nom }}</strong> — {{ c.distanceKm | number: '1.1-1' }} km · {{ c.telephone }} · {{ c.specialites.join(', ') }}</span>
+      <span><strong>#{{ c.idMecanicien }}</strong> <code>{{ c.idCompte }}</code> — {{ c.distanceKm | number: '1.1-1' }} km · {{ c.specialites.join(', ') }}</span>
       <button mat-flat-button color="primary" [disabled]="d.statut !== 'EN_ATTENTE'" (click)="assigner(c.idMecanicien)">Assigner</button>
     </p>
   } @empty {
