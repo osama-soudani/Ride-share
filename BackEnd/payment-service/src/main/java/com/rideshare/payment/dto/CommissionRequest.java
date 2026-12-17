@@ -1,25 +1,24 @@
 package com.rideshare.payment.dto;
 
-import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 
 /**
- * Requête envoyée par un autre microservice (ex. trip-service) à la clôture
+ * Requête envoyée par un autre microservice (ex. Offres_trajet) à la clôture
  * d'une course, pour déclencher le prélèvement de la commission.
  */
 public record CommissionRequest(
 
-        @NotNull(message = "driverId est obligatoire")
-        UUID driverId,
+        @NotBlank(message = "driverId est obligatoire")
+        String driverId,
 
-        @NotNull(message = "courseId est obligatoire")
-        UUID courseId,
+        @NotBlank(message = "courseId est obligatoire")
+        String courseId,
 
         @NotNull(message = "montantCourse est obligatoire")
-        @DecimalMin(value = "0.01", message = "le montant de la course doit être strictement positif")
+        @jakarta.validation.constraints.DecimalMin(value = "0.01", message = "le montant de la course doit être strictement positif")
         BigDecimal montantCourse
 ) {
 }

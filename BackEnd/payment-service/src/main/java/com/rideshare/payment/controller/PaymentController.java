@@ -27,7 +27,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor
-public class    PaymentController {
+public class PaymentController {
 
     private final PaymentService paymentService;
 
@@ -61,18 +61,14 @@ public class    PaymentController {
     }
 
     @GetMapping("/balance/{driverId}")
-    public ResponseEntity<SoldeResponse> consulterSolde(@PathVariable UUID driverId, @AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<SoldeResponse> consulterSolde(@PathVariable String driverId, @AuthenticationPrincipal Jwt jwt) {
         verifierAccesPropreCompteOuAdmin(driverId, jwt);
         return ResponseEntity.ok(paymentService.consulterSolde(driverId));
     }
 
-    /**
-     * Vérifie si un chauffeur peut voir les courses disponibles
-     * (solde >= minimum requis, par défaut 100 RC).
-     */
     @GetMapping("/balance/{driverId}/can-see-rides")
     public ResponseEntity<CanSeeRidesResponse> peutVoirLesCourses(
-            @PathVariable UUID driverId,
+            @PathVariable String driverId,
             @AuthenticationPrincipal Jwt jwt
     ) {
         verifierAccesPropreCompteOuAdmin(driverId, jwt);
@@ -85,10 +81,6 @@ public class    PaymentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    /**
-     * Prélève la commission (10% du montantCourse) à la clôture d'une course.
-     * Appelé par Demande_course ou Offres_trajet.
-     */
     @PostMapping("/commission")
     @PreAuthorize("hasAuthority('ROLE_SERVICE_INTERNAL') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<TransactionResponse> preleverCommission(@Valid @RequestBody CommissionRequest request) {
@@ -96,10 +88,6 @@ public class    PaymentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    /**
-     * Prélève les frais forfaitaires de création de course (50 RC).
-     * Appelé par Demande_course ou Offres_trajet.
-     */
     @PostMapping("/create-ride-fee")
     @PreAuthorize("hasAuthority('ROLE_SERVICE_INTERNAL') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<TransactionResponse> preleverFraisCreationRide(@Valid @RequestBody CreateRideRequest request) {
@@ -109,7 +97,7 @@ public class    PaymentController {
 
     @GetMapping("/history/{driverId}")
     public ResponseEntity<List<TransactionResponse>> historique(
-            @PathVariable UUID driverId,
+            @PathVariable String driverId,
             @AuthenticationPrincipal Jwt jwt,
             Pageable pageable
     ) {
@@ -118,17 +106,15 @@ public class    PaymentController {
         return ResponseEntity.ok(page.getContent());
     }
 
-    // ----------------- Contrôle d'accès -----------------
-
-    private void verifierAccesPropreCompteOuAdmin(UUID driverId, Jwt jwt) {
+    private void verifierAccesPropreCompteOuAdmin(String driverId, Jwt jwt) {
         if (jwt == null) {
-            return; // en dev sans sécurité activée ; ne se produit pas en production
+            return;
         }
         UUID subjectId = UUID.fromString(jwt.getSubject());
         boolean isAdmin = jwt.getClaimAsStringList("roles") != null
                 && jwt.getClaimAsStringList("roles").contains("ADMIN");
 
-        if (!isAdmin && !subjectId.equals(driverId)) {
+        if (!isAdmin && !subjectId.toString().equals(driverId)) {
             throw new AccessDeniedCustomException(
                     "Un chauffeur ne peut consulter que son propre solde/historique.");
         }
