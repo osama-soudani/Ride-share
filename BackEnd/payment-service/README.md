@@ -53,7 +53,7 @@ d'un solde à zéro pour un chauffeur inconnu.
 |---|---|---|
 | `SERVER_PORT` | Port d'écoute du service | 8085 |
 | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` | Connexion PostgreSQL | voir `application.properties` |
-| `KEYCLOAK_ISSUER_URI` | URL de l'issuer Keycloak pour la validation JWT | `http://localhost:8080/realms/rideshare` |
+| `KEYCLOAK_ISSUER_URI` | URL de l'issuer Keycloak pour la validation JWT | `http://localhost:8180/realms/rideshare` |
 | `COMMISSION_RATE` | Taux de commission appliqué (ex: 0.10 = 10%) | 0.10 |
 
 ## Endpoints
