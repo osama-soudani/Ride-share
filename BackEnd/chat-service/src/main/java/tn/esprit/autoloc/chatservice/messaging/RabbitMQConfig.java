@@ -15,7 +15,7 @@ public class RabbitMQConfig {
 
     public static final String EXCHANGE    = "ride.events";
     public static final String QUEUE       = "chat.ride.events";
-    public static final String ROUTING_KEY = "ride.#";   // listens to all ride.* events
+    public static final String ROUTING_KEY = "ride.#";
 
     @Bean
     public TopicExchange rideEventsExchange() {
@@ -24,12 +24,15 @@ public class RabbitMQConfig {
 
     @Bean
     public Queue chatRideEventsQueue() {
-        return new Queue(QUEUE, true);  // durable — survives broker restart
+        return new Queue(QUEUE, true);
     }
 
     @Bean
-    public Binding chatQueueBinding(Queue chatRideEventsQueue, TopicExchange rideEventsExchange) {
-        return BindingBuilder.bind(chatRideEventsQueue).to(rideEventsExchange).with(ROUTING_KEY);
+    public Binding chatQueueBinding() {
+        return BindingBuilder
+                .bind(chatRideEventsQueue())
+                .to(rideEventsExchange())
+                .with(ROUTING_KEY);
     }
 
     @Bean
@@ -38,10 +41,9 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public RabbitTemplate rabbitTemplate(ConnectionFactory cf,
-                                         Jackson2JsonMessageConverter converter) {
-        RabbitTemplate rt = new RabbitTemplate(cf);
-        rt.setMessageConverter(converter);
-        return rt;
+    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+        RabbitTemplate template = new RabbitTemplate(connectionFactory);
+        template.setMessageConverter(messageConverter());
+        return template;
     }
 }

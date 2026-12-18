@@ -29,12 +29,11 @@
         </dependencies>
     </dependencyManagement>
     <dependencies>
+        <!-- RabbitMQ: starter brings spring-rabbit + Boot autoconfiguration -->
         <dependency>
-            <groupId>org.springframework.amqp</groupId>
-            <artifactId>spring-rabbit</artifactId>
-            <version>4.0.7</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
-        <!-- Jackson required by spring-rabbit's Jackson2JsonMessageConverter -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>

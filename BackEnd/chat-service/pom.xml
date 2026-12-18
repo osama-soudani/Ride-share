@@ -44,13 +44,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
-        <!-- RabbitMQ async event consumer -->
+        <!-- RabbitMQ: starter brings spring-rabbit + Boot autoconfiguration (ConnectionFactory, RabbitTemplate) -->
         <dependency>
-            <groupId>org.springframework.amqp</groupId>
-            <artifactId>spring-rabbit</artifactId>
-            <version>4.0.7</version>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
-        <!-- Jackson required by spring-rabbit's Jackson2JsonMessageConverter -->
+        <!-- Jackson for JSON message serialization -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
