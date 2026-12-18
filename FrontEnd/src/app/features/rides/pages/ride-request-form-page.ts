@@ -25,19 +25,14 @@ export class RideRequestFormPage implements OnInit {
   id: string | null = this.route.snapshot.paramMap.get('id');
   erreur = signal('');
 
-  private geoGroup() {
-    return this.fb.nonNullable.group({
-      adresse: [''],
-      latitude: [0, [Validators.required, Validators.min(-90), Validators.max(90)]],
-      longitude: [0, [Validators.required, Validators.min(-180), Validators.max(180)]],
-    });
-  }
-
   form = this.fb.nonNullable.group({
     idPassager: ['', Validators.required],
-    depart: this.geoGroup(),
-    destination: this.geoGroup(),
-    prixPropose: [0, [Validators.required, Validators.min(0.01)]],
+    departAdresse: [''],
+    departLatitude: this.fb.nonNullable.control(0, [Validators.required, Validators.min(-90), Validators.max(90)]),
+    departLongitude: this.fb.nonNullable.control(0, [Validators.required, Validators.min(-180), Validators.max(180)]),
+    destinationAdresse: [''],
+    destinationLatitude: this.fb.nonNullable.control(0, [Validators.required, Validators.min(-90), Validators.max(90)]),
+    destinationLongitude: this.fb.nonNullable.control(0, [Validators.required, Validators.min(-180), Validators.max(180)]),
   });
 
   ngOnInit(): void {

@@ -27,15 +27,11 @@
     <table mat-table [dataSource]="demandes()" class="full-width">
       <ng-container matColumnDef="depart">
         <th mat-header-cell *matHeaderCellDef>Départ</th>
-        <td mat-cell *matCellDef="let d">{{ d.depart.adresse || (d.depart.latitude + ', ' + d.depart.longitude) }}</td>
+        <td mat-cell *matCellDef="let d">{{ d.departAdresse || (d.departLatitude + ', ' + d.departLongitude) }}</td>
       </ng-container>
       <ng-container matColumnDef="destination">
         <th mat-header-cell *matHeaderCellDef>Destination</th>
-        <td mat-cell *matCellDef="let d">{{ d.destination.adresse || (d.destination.latitude + ', ' + d.destination.longitude) }}</td>
-      </ng-container>
-      <ng-container matColumnDef="prix">
-        <th mat-header-cell *matHeaderCellDef>Prix (TND)</th>
-        <td mat-cell *matCellDef="let d">{{ d.prixPropose | number: '1.2-2' }}</td>
+        <td mat-cell *matCellDef="let d">{{ d.destinationAdresse || (d.destinationLatitude + ', ' + d.destinationLongitude) }}</td>
       </ng-container>
       <ng-container matColumnDef="statut">
         <th mat-header-cell *matHeaderCellDef>Statut</th>
@@ -68,7 +64,7 @@
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
       <tr mat-row *matRowDef="let row; columns: columns"></tr>
-      <tr class="mat-row" *matNoDataRow><td class="mat-cell" colspan="6" class="empty-cell">Aucune demande.</td></tr>
+      <tr class="mat-row" *matNoDataRow><td class="mat-cell" colspan="5" class="empty-cell">Aucune demande.</td></tr>
     </table>
   </mat-card>
 </div>

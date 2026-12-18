@@ -11,29 +11,23 @@
           @if (form.controls.idPassager.hasError('required')) { <mat-error>Requis</mat-error> }
         </mat-form-field>
 
-        <fieldset class="geo" formGroupName="depart">
+        <fieldset class="geo">
           <legend>Départ</legend>
-          <mat-form-field appearance="outline"><mat-label>Adresse</mat-label><input matInput formControlName="adresse" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Adresse</mat-label><input matInput formControlName="departAdresse" /></mat-form-field>
           <div class="two-cols">
-            <mat-form-field appearance="outline"><mat-label>Latitude</mat-label><input matInput type="number" step="any" formControlName="latitude" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Longitude</mat-label><input matInput type="number" step="any" formControlName="longitude" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Latitude</mat-label><input matInput type="number" step="any" formControlName="departLatitude" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Longitude</mat-label><input matInput type="number" step="any" formControlName="departLongitude" /></mat-form-field>
           </div>
         </fieldset>
 
-        <fieldset class="geo" formGroupName="destination">
+        <fieldset class="geo">
           <legend>Destination</legend>
-          <mat-form-field appearance="outline"><mat-label>Adresse</mat-label><input matInput formControlName="adresse" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Adresse</mat-label><input matInput formControlName="destinationAdresse" /></mat-form-field>
           <div class="two-cols">
-            <mat-form-field appearance="outline"><mat-label>Latitude</mat-label><input matInput type="number" step="any" formControlName="latitude" /></mat-form-field>
-            <mat-form-field appearance="outline"><mat-label>Longitude</mat-label><input matInput type="number" step="any" formControlName="longitude" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Latitude</mat-label><input matInput type="number" step="any" formControlName="destinationLatitude" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Longitude</mat-label><input matInput type="number" step="any" formControlName="destinationLongitude" /></mat-form-field>
           </div>
         </fieldset>
-
-        <mat-form-field appearance="outline">
-          <mat-label>Prix proposé (TND)</mat-label>
-          <input matInput type="number" step="0.1" formControlName="prixPropose" />
-          @if (form.controls.prixPropose.hasError('min')) { <mat-error>Le prix doit être &gt; 0</mat-error> }
-        </mat-form-field>
 
         <div class="actions-cell">
           <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid">{{ id ? 'Enregistrer' : 'Créer' }}</button>
