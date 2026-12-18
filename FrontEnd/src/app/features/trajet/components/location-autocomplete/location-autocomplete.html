@@ -1,0 +1,35 @@
+<mat-form-field appearance="outline" class="location-field">
+  <mat-label>{{ label }}</mat-label>
+  <input
+    matInput
+    [formControl]="control"
+    [matAutocomplete]="autocomplete"
+    [placeholder]="placeholder"
+    [required]="required"
+    (blur)="onTouched()" />
+  <mat-autocomplete
+    #autocomplete="matAutocomplete"
+    (optionSelected)="selectLocation($event)">
+    @if (loading()) {
+      <mat-option disabled>
+        <span class="loading-option">
+          <mat-spinner diameter="20" />
+          Recherche…
+        </span>
+      </mat-option>
+    } @else if (error()) {
+      <mat-option disabled>{{ error() }}</mat-option>
+    } @else if (searched() && suggestions().length === 0) {
+      <mat-option disabled>Aucun résultat dans le gouvernorat de Tunis.</mat-option>
+    } @else {
+      @for (suggestion of suggestions(); track suggestion.fullLabel + suggestion.latitude + suggestion.longitude) {
+        <mat-option [value]="suggestion">
+          <span class="suggestion-name">{{ suggestion.name }}</span>
+          @if (suggestion.detail) {
+            <small class="suggestion-detail">{{ suggestion.detail }}</small>
+          }
+        </mat-option>
+      }
+    }
+  </mat-autocomplete>
+</mat-form-field>

@@ -76,8 +76,8 @@ class OffreTrajetApplicationTests {
     @Transactional
     void createdOfferIsPersistedWithItsDescription() {
         OffreTrajet offer = new OffreTrajet();
-        offer.setOrigine(new GeoPoint(null, null, null, "Tunis", null));
-        offer.setDestination(new GeoPoint(null, null, null, "Sousse", null));
+        offer.setOrigine(new GeoPoint(36.8008, 10.1815, "Avenue Habib Bourguiba", "Tunis", null));
+        offer.setDestination(new GeoPoint(36.8781, 10.3247, "La Marsa", "La Marsa", null));
         offer.setHoraireDepart(LocalDateTime.now().plusDays(1));
         offer.setPlacesDisponibles(1);
         offer.setPrixParPlace(new BigDecimal("12.50"));

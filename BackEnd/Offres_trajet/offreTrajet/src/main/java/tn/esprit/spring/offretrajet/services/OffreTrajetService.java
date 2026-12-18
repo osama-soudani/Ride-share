@@ -21,7 +21,12 @@ public class OffreTrajetService {
 
     private final OffreTrajetRepository repo;
 
+    @Value("${location.scope:GREATER_TUNIS}")
+    private String locationScope;
+
     public OffreTrajet creer(String idChauffeur, OffreTrajet o) {
+        validerPoint(o.getOrigine(), "origine");
+        validerPoint(o.getDestination(), "destination");
         if (o.getPlacesDisponibles() < 1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Au moins une place est requise");
         if (!o.getHoraireDepart().isAfter(LocalDateTime.now()))
@@ -75,6 +80,8 @@ public class OffreTrajetService {
         OffreTrajet o = trouverPourChauffeur(id, idChauffeur);
         if (o.getStatut() != StatutOffre.OUVERTE)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Seule une offre ouverte peut être modifiée");
+        validerPoint(data.getOrigine(), "origine");
+        validerPoint(data.getDestination(), "destination");
         o.setIdVehicule(data.getIdVehicule());
         o.setOrigine(data.getOrigine());
         o.setDestination(data.getDestination());
@@ -85,6 +92,20 @@ public class OffreTrajetService {
         o.setPreferences(data.getPreferences());
         o.setDescription(data.getDescription());
         return repo.save(o);
+    }
+
+    private void validerPoint(GeoPoint point, String nom) {
+        if (point == null || point.getLatitude() == null || point.getLongitude() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Les coordonnées GPS de la " + nom + " sont requises");
+        }
+        LocationScope scope = LocationScope.fromValue(locationScope);
+        if (!LocationBoundary.contains(scope, point.getLatitude(), point.getLongitude())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La " + nom + " doit se situer dans la zone " + scope);
+        }
     }
 
     public void supprimer(Long id, String idChauffeur) {

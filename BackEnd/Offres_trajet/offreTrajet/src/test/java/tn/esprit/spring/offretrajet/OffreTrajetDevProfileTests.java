@@ -29,8 +29,8 @@ class OffreTrajetDevProfileTests {
                         .content("""
                                 {
                                   "idVehicule": null,
-                                  "origine": {"latitude": null, "longitude": null, "adresse": null, "ville": "Tunis", "delegation": null},
-                                  "destination": {"latitude": null, "longitude": null, "adresse": null, "ville": "Sousse", "delegation": null},
+                                  "origine": {"latitude": 36.8008, "longitude": 10.1815, "adresse": "Avenue Habib Bourguiba", "ville": "Tunis", "delegation": null},
+                                  "destination": {"latitude": 36.8781, "longitude": 10.3247, "adresse": "La Marsa", "ville": "La Marsa", "delegation": null},
                                   "pointRencontre": null,
                                   "horaireDepart": "2099-01-15T12:00:00",
                                   "placesDisponibles": 2,

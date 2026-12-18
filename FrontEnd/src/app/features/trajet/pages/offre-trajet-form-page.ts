@@ -10,7 +10,15 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { OffreTrajet, OffreTrajetRequest, PreferenceGenre } from '../models/offre-trajet.model';
+import { LocationAutocomplete } from '../components/location-autocomplete/location-autocomplete';
+import { LocationSuggestion } from '../models/location-suggestion';
+import { LocationScope } from '../models/location-boundary';
+import {
+  GeoPoint,
+  OffreTrajet,
+  OffreTrajetRequest,
+  PreferenceGenre,
+} from '../models/offre-trajet.model';
 import { OffreTrajetService } from '../services/offre-trajet.service';
 
 function futureDateTime(control: AbstractControl): ValidationErrors | null {
@@ -28,7 +36,7 @@ function toLocalDateTime(date: Date): string {
   selector: 'app-offre-trajet-form-page',
   imports: [
     ReactiveFormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatCheckboxModule, MatRadioModule, MatSelectModule,
+    MatButtonModule, MatCheckboxModule, MatRadioModule, MatSelectModule, LocationAutocomplete,
   ],
 })
 export class OffreTrajetFormPage implements OnInit {
@@ -43,6 +51,9 @@ export class OffreTrajetFormPage implements OnInit {
   protected readonly chargement = signal(false);
   protected readonly enregistrement = signal(false);
   protected readonly offreExistante = signal<OffreTrajet | null>(null);
+  protected readonly locationScope: LocationScope = 'GREATER_TUNIS';
+  protected readonly origineLocation = signal<LocationSuggestion | null>(null);
+  protected readonly destinationLocation = signal<LocationSuggestion | null>(null);
   protected readonly minDateTime = toLocalDateTime(new Date(Date.now() + 60_000));
   protected readonly genres: { value: PreferenceGenre; label: string }[] = [
     { value: 'TOUS', label: 'Tous' },
@@ -71,10 +82,12 @@ export class OffreTrajetFormPage implements OnInit {
       this.service.offreDuChauffeur(this.id).subscribe({
         next: (offre) => {
           this.offreExistante.set(offre);
+          this.origineLocation.set(this.existingLocation(offre.origine));
+          this.destinationLocation.set(this.existingLocation(offre.destination));
           this.form.patchValue({
-            origineVille: offre.origine.ville,
+            origineVille: offre.origine.adresse ?? offre.origine.ville,
             origineAdresse: offre.origine.adresse ?? '',
-            destinationVille: offre.destination.ville,
+            destinationVille: offre.destination.adresse ?? offre.destination.ville,
             destinationAdresse: offre.destination.adresse ?? '',
             horaireDepart: offre.horaireDepart.slice(0, 16),
             placesDisponibles: offre.placesDisponibles,
@@ -106,21 +119,39 @@ export class OffreTrajetFormPage implements OnInit {
     this.enregistrement.set(true);
     const values = this.form.getRawValue();
     const existing = this.offreExistante();
+    const origine = this.origineLocation();
+    const destination = this.destinationLocation();
+    if (
+      !origine
+      || origine.latitude === null
+      || origine.longitude === null
+      || !destination
+      || destination.latitude === null
+      || destination.longitude === null
+    ) {
+      this.form.controls.origineVille.setErrors({ locationRequired: true });
+      this.form.controls.destinationVille.setErrors({ locationRequired: true });
+      this.form.markAllAsTouched();
+      this.erreur.set('Sélectionnez une adresse suggérée pour le départ et la destination.');
+      this.enregistrement.set(false);
+      return;
+    }
+
     const request: OffreTrajetRequest = {
       idVehicule: existing?.idVehicule ?? null,
       origine: {
-        latitude: existing?.origine.latitude ?? null,
-        longitude: existing?.origine.longitude ?? null,
-        adresse: values.origineAdresse.trim() || null,
-        ville: values.origineVille.trim(),
-        delegation: existing?.origine.delegation ?? null,
+        latitude: origine.latitude,
+        longitude: origine.longitude,
+        adresse: values.origineAdresse.trim() || origine.fullLabel,
+        ville: origine.city ?? values.origineVille.trim(),
+        delegation: origine.district ?? existing?.origine.delegation ?? null,
       },
       destination: {
-        latitude: existing?.destination.latitude ?? null,
-        longitude: existing?.destination.longitude ?? null,
-        adresse: values.destinationAdresse.trim() || null,
-        ville: values.destinationVille.trim(),
-        delegation: existing?.destination.delegation ?? null,
+        latitude: destination.latitude,
+        longitude: destination.longitude,
+        adresse: values.destinationAdresse.trim() || destination.fullLabel,
+        ville: destination.city ?? values.destinationVille.trim(),
+        delegation: destination.district ?? existing?.destination.delegation ?? null,
       },
       pointRencontre: existing?.pointRencontre ?? null,
       horaireDepart: values.horaireDepart,
@@ -151,5 +182,47 @@ export class OffreTrajetFormPage implements OnInit {
         this.snack.open(`Échec de l’enregistrement : ${message}`, undefined, { duration: 6000 });
       },
     });
+  }
+
+  protected onOriginLocationSelected(location: LocationSuggestion | null): void {
+    this.origineLocation.set(location);
+    this.updateLocationControl(this.form.controls.origineVille, location);
+  }
+
+  protected onDestinationLocationSelected(location: LocationSuggestion | null): void {
+    this.destinationLocation.set(location);
+    this.updateLocationControl(this.form.controls.destinationVille, location);
+  }
+
+  private updateLocationControl(
+    control: typeof this.form.controls.origineVille,
+    location: LocationSuggestion | null,
+  ): void {
+    if (location) {
+      control.updateValueAndValidity();
+    } else {
+      control.setErrors({ locationRequired: true });
+    }
+  }
+
+  private existingLocation(point: GeoPoint): LocationSuggestion {
+    const label = point.adresse ?? point.ville;
+    const detail = [point.delegation, point.ville].filter(
+      (part, index, parts): part is string =>
+        !!part && parts.indexOf(part) === index,
+    ).join(', ');
+    return {
+      label,
+      fullLabel: label,
+      detail,
+      name: label,
+      latitude: point.latitude,
+      longitude: point.longitude,
+      city: point.ville,
+      district: point.delegation,
+      postcode: null,
+      state: 'Gouvernorat Tunis',
+      country: 'Tunisie',
+    };
   }
 }

@@ -12,11 +12,12 @@
         <form [formGroup]="form" (ngSubmit)="enregistrer()" class="form-grid">
           <fieldset class="geo">
             <legend>Départ</legend>
-            <mat-form-field appearance="outline">
-              <mat-label>Ville de départ</mat-label>
-              <input matInput formControlName="origineVille" />
-              @if (form.controls.origineVille.hasError('required')) { <mat-error>La ville est requise.</mat-error> }
-            </mat-form-field>
+            <app-location-autocomplete
+              formControlName="origineVille"
+              label="Ville de départ"
+              [required]="true"
+              [scope]="locationScope"
+              (locationSelected)="onOriginLocationSelected($event)" />
             <mat-form-field appearance="outline">
               <mat-label>Adresse (facultative)</mat-label>
               <input matInput formControlName="origineAdresse" />
@@ -25,11 +26,12 @@
 
           <fieldset class="geo">
             <legend>Destination</legend>
-            <mat-form-field appearance="outline">
-              <mat-label>Ville de destination</mat-label>
-              <input matInput formControlName="destinationVille" />
-              @if (form.controls.destinationVille.hasError('required')) { <mat-error>La ville est requise.</mat-error> }
-            </mat-form-field>
+            <app-location-autocomplete
+              formControlName="destinationVille"
+              label="Ville de destination"
+              [required]="true"
+              [scope]="locationScope"
+              (locationSelected)="onDestinationLocationSelected($event)" />
             <mat-form-field appearance="outline">
               <mat-label>Adresse (facultative)</mat-label>
               <input matInput formControlName="destinationAdresse" />

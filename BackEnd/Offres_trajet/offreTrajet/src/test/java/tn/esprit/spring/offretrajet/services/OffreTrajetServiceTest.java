@@ -3,18 +3,21 @@ package tn.esprit.spring.offretrajet.services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.spring.offretrajet.entities.GeoPoint;
 import tn.esprit.spring.offretrajet.entities.OffreTrajet;
+import tn.esprit.spring.offretrajet.entities.StatutOffre;
 import tn.esprit.spring.offretrajet.repositories.OffreTrajetRepository;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -27,14 +30,15 @@ class OffreTrajetServiceTest {
     void setUp() {
         repository = mock(OffreTrajetRepository.class);
         service = new OffreTrajetService(repository);
+        ReflectionTestUtils.setField(service, "locationScope", "TUNIS_GOVERNORATE");
     }
 
     @Test
-    void creerAssigneLeSujetDuChauffeurEtAccepteLesCoordonneesAbsentes() {
+    void creerAssigneLeSujetDuChauffeurEtAccepteLesCoordonneesTunisiennes() {
         OffreTrajet offre = new OffreTrajet();
         offre.setId(42L);
-        offre.setOrigine(new GeoPoint(null, null, null, "Tunis", null));
-        offre.setDestination(new GeoPoint(null, null, null, "Sousse", null));
+        offre.setOrigine(new GeoPoint(36.8008, 10.1815, "Avenue Habib Bourguiba", "Tunis", null));
+        offre.setDestination(new GeoPoint(36.8781, 10.3247, "La Marsa", "La Marsa", null));
         offre.setHoraireDepart(LocalDateTime.now().plusHours(1));
         offre.setPlacesDisponibles(2);
         when(repository.save(offre)).thenReturn(offre);
@@ -43,9 +47,48 @@ class OffreTrajetServiceTest {
 
         assertNull(creee.getId());
         assertEquals("keycloak-subject", creee.getIdChauffeur());
-        assertNull(creee.getOrigine().getLatitude());
-        assertNull(creee.getDestination().getLongitude());
+        assertEquals(36.8008, creee.getOrigine().getLatitude());
+        assertEquals(10.3247, creee.getDestination().getLongitude());
         verify(repository).save(offre);
+    }
+
+    @Test
+    void creerRefuseUneCoordonneeHorsDuGouvernoratTunis() {
+        OffreTrajet offre = new OffreTrajet();
+        offre.setOrigine(new GeoPoint(36.8625, 10.1956, "Ariana", "Ariana", null));
+        offre.setDestination(new GeoPoint(36.8008, 10.1815, "Tunis", "Tunis", null));
+        offre.setHoraireDepart(LocalDateTime.now().plusHours(1));
+        offre.setPlacesDisponibles(2);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.creer("keycloak-subject", offre));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        verify(repository, never()).save(offre);
+    }
+
+    @Test
+    void modifierConserveUneOffreOuverteAvecDesCoordonneesValides() {
+        OffreTrajet existing = new OffreTrajet();
+        existing.setId(7L);
+        existing.setIdChauffeur("keycloak-subject");
+        existing.setStatut(StatutOffre.OUVERTE);
+        when(repository.findByIdAndIdChauffeur(7L, "keycloak-subject"))
+                .thenReturn(Optional.of(existing));
+        when(repository.save(existing)).thenReturn(existing);
+
+        OffreTrajet data = new OffreTrajet();
+        data.setOrigine(new GeoPoint(36.8008, 10.1815, "Tunis", "Tunis", null));
+        data.setDestination(new GeoPoint(36.8781, 10.3247, "La Marsa", "La Marsa", null));
+        data.setHoraireDepart(LocalDateTime.now().plusHours(2));
+        data.setPlacesDisponibles(3);
+
+        OffreTrajet modified = service.modifier(7L, "keycloak-subject", data);
+
+        assertEquals(36.8008, modified.getOrigine().getLatitude());
+        assertEquals(10.3247, modified.getDestination().getLongitude());
+        verify(repository).save(existing);
     }
 
     @Test

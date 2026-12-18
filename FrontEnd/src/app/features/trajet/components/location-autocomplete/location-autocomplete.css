@@ -1,0 +1,5 @@
+:host { display: block; }
+.location-field { width: 100%; }
+.loading-option { display: flex; align-items: center; gap: 10px; }
+.suggestion-name { display: block; }
+.suggestion-detail { display: block; color: #667085; }
