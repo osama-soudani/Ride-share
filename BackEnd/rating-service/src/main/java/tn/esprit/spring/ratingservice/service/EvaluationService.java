@@ -50,13 +50,17 @@ public class EvaluationService {
                 .date(Instant.now())
                 .build());
 
+        MoyenneResponse m = moyenneParCible(saved.getIdCible());
+
         rabbitTemplate.convertAndSend(
                 RabbitConfig.EXCHANGE,
                 RabbitConfig.ROUTING_KEY,
                 new EvaluationCreatedEvent(
-                        String.valueOf(saved.getId()),
-                        String.valueOf(saved.getIdCible()),
-                        saved.getNote()));
+                        saved.getId(),
+                        saved.getIdCible(),
+                        saved.getNote(),
+                        m.moyenne(),
+                        m.nombre()));
 
         return saved;
     }
