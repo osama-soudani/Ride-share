@@ -55,6 +55,37 @@ public class MessageService {
     }
 
     /**
+     * Edit the content of a message.
+     * Only the original sender may edit.
+     */
+    @Transactional
+    public Message updateMessage(Long messageId, Long requesterId, String newContent) {
+        Message message = messageRepository.findById(messageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Message " + messageId + " not found"));
+        if (!message.getSenderId().equals(requesterId)) {
+            throw new UnauthorizedParticipantException(
+                    "User " + requesterId + " cannot edit message " + messageId);
+        }
+        message.setContent(newContent);
+        return messageRepository.save(message);
+    }
+
+    /**
+     * Delete a message permanently.
+     * Only the original sender may delete.
+     */
+    @Transactional
+    public void deleteMessage(Long messageId, Long requesterId) {
+        Message message = messageRepository.findById(messageId)
+                .orElseThrow(() -> new ResourceNotFoundException("Message " + messageId + " not found"));
+        if (!message.getSenderId().equals(requesterId)) {
+            throw new UnauthorizedParticipantException(
+                    "User " + requesterId + " cannot delete message " + messageId);
+        }
+        messageRepository.delete(message);
+    }
+
+    /**
      * Mark as read all messages in the conversation that were sent by
      * the other participant (i.e., not by userId).
      * Returns the number of rows updated.
@@ -93,5 +124,19 @@ public class MessageService {
                     "User " + userId + " is not allowed to " + action
                     + " in conversation " + conversation.getId());
         }
+    }
+
+    /**
+     * Post a system message (senderId = 0) in a conversation.
+     * Used by RideEventConsumer for automated notifications.
+     */
+    @Transactional
+    public Message sendSystemMessage(Long conversationId, String content) {
+        Conversation conversation = findConversation(conversationId);
+        Message message = new Message();
+        message.setSenderId(0L);   // 0 = system sender
+        message.setContent(content);
+        message.setConversation(conversation);
+        return messageRepository.save(message);
     }
 }

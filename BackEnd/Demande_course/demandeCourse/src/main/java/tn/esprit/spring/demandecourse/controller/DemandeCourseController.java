@@ -50,7 +50,7 @@ public class DemandeCourseController {
 
     @PatchMapping("/{id}/statut")
     public DemandeCourse changerStatut(@PathVariable String id, @Valid @RequestBody StatutUpdateRequest req) {
-        return service.changerStatut(id, req.statut());
+        return service.changerStatut(id, req.statut(), req.driverId(), req.passengerId());
     }
 
     @PatchMapping("/{id}/annuler")

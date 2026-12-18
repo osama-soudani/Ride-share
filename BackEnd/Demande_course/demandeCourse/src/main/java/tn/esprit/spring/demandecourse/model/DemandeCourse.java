@@ -17,6 +17,9 @@ public class DemandeCourse {
     @Indexed
     private String idPassager;
 
+    /** Référence vers le chauffeur — renseigné lors du matching. */
+    private Long idChauffeur;
+
     private GeoPoint depart;
     private GeoPoint destination;
     private BigDecimal prixPropose;
@@ -34,6 +37,9 @@ public class DemandeCourse {
 
     public String getIdPassager() { return idPassager; }
     public void setIdPassager(String idPassager) { this.idPassager = idPassager; }
+
+    public Long getIdChauffeur() { return idChauffeur; }
+    public void setIdChauffeur(Long idChauffeur) { this.idChauffeur = idChauffeur; }
 
     public GeoPoint getDepart() { return depart; }
     public void setDepart(GeoPoint depart) { this.depart = depart; }
