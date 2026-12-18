@@ -12,13 +12,17 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
-import { AuthService, ROLES } from '../../../core/auth/auth.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { emptyPage, Page } from '../../../core/models/page.model';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { ConfirmDialog } from '../../../shared/confirm-dialog/confirm-dialog';
-import { Solde, Transaction } from '../models/payment.model';
+import {
+  CanSeeRidesResponse, CommissionRequest, CreateRideFeeRequest, RechargeRequest,
+  Solde, SoldeCreateRequest, SoldeUpdateRequest, Transaction,
+} from '../models/payment.model';
 import { PaymentService } from '../services/payment.service';
 import { CommissionDialog } from '../dialogs/commission-dialog';
+import { CreateRideFeeDialog } from '../dialogs/create-ride-fee-dialog/create-ride-fee-dialog';
 import { RechargeDialog } from '../dialogs/recharge-dialog';
 import { SoldeDialog } from '../dialogs/solde-dialog';
 
@@ -27,8 +31,9 @@ import { SoldeDialog } from '../dialogs/solde-dialog';
   styleUrl: './payment-page.css',
   selector: 'app-payment-page',
   imports: [
-    DatePipe, DecimalPipe, FormsModule, MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
+    DecimalPipe, DatePipe, FormsModule, MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
     MatButtonModule, MatIconModule, MatPaginatorModule, MatProgressSpinnerModule, MatTabsModule,
+    CommissionDialog, CreateRideFeeDialog, RechargeDialog, SoldeDialog
   ],
 })
 export class PaymentPage implements OnInit {
@@ -36,10 +41,10 @@ export class PaymentPage implements OnInit {
   private dialog = inject(MatDialog);
   private snack = inject(MatSnackBar);
   protected auth = inject(AuthService);
-
   soldes = signal<Page<Solde>>(emptyPage());
   historique = signal<Transaction[]>([]);
   soldeSeul = signal<Solde | null>(null);
+  peutVoir = signal<CanSeeRidesResponse | null>(null);
   erreur = signal('');
   chargement = signal(false);
   soldeColumns = ['driver', 'montant', 'dateMaj', 'actions'];
@@ -51,10 +56,11 @@ export class PaymentPage implements OnInit {
   ngOnInit(): void {
     this.historyDriverId = this.auth.userId();
     this.chargerSoldes();
-    if (this.historyDriverId) this.chargerHistorique(true);
+    if (this.historyDriverId) {
+      this.chargerHistorique(true);
+      this.verifierPeutVoir(this.historyDriverId);
+    }
   }
-
-  isAdmin(): boolean { return this.auth.hasRole(ROLES.ADMIN); }
 
   chargerSoldes(): void {
     this.chargement.set(true);
@@ -74,6 +80,13 @@ export class PaymentPage implements OnInit {
     if (!driverId?.trim()) { this.erreur.set('driverId requis.'); return; }
     this.service.consulterSolde(driverId.trim()).subscribe({
       next: (s) => { this.soldeSeul.set(s); this.erreur.set(''); },
+      error: (e) => this.erreur.set(apiErrorMessage(e)),
+    });
+  }
+
+  verifierPeutVoir(driverId: string): void {
+    this.service.peutVoirLesCourses(driverId.trim()).subscribe({
+      next: (r) => { this.peutVoir.set(r); },
       error: (e) => this.erreur.set(apiErrorMessage(e)),
     });
   }
@@ -134,6 +147,16 @@ export class PaymentPage implements OnInit {
       if (!req) return;
       this.service.preleverCommission(req).subscribe({
         next: () => { this.snack.open('Commission prélevée', undefined, { duration: 2500 }); this.chargerSoldes(); },
+        error: (e) => this.erreur.set(apiErrorMessage(e)),
+      });
+    });
+  }
+
+  createRideFee(): void {
+    this.dialog.open(CreateRideFeeDialog).afterClosed().subscribe((req) => {
+      if (!req) return;
+      this.service.preleverCreateRideFee(req).subscribe({
+        next: () => { this.snack.open('Frais de création prélevés', undefined, { duration: 2500 }); this.chargerSoldes(); },
         error: (e) => this.erreur.set(apiErrorMessage(e)),
       });
     });

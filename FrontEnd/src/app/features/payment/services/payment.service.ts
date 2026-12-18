@@ -4,13 +4,14 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { Page } from '../../../core/models/page.model';
 import {
-  CommissionRequest, RechargeRequest, Solde, SoldeCreateRequest, SoldeUpdateRequest, Transaction,
+  CanSeeRidesResponse, CommissionRequest, CreateRideFeeRequest, RechargeRequest,
+  Solde, SoldeCreateRequest, SoldeUpdateRequest, Transaction,
 } from '../models/payment.model';
 
 /**
  * payment-service (:8085) — gateway: /api/payment/** -> /api/payments/**.
- * Requires a Keycloak JWT (non-dev profile); a driver may only read his own
- * balance/history (backend checks JWT sub == driverId, unless ADMIN).
+ * Toutes les politiques métier (commission 10%, frais création 50 RC, min 100 RC pour voir,
+ * min 1000 RC pour recharger) sont côté backend.
  */
 @Injectable({ providedIn: 'root' })
 export class PaymentService {
@@ -25,11 +26,17 @@ export class PaymentService {
     return this.http.get<Solde>(`${this.baseUrl}/balance/${driverId}`);
   }
 
+  /**
+   * Vérifie si le chauffeur peut voir les offres (solde >= 100 RC).
+   */
+  peutVoirLesCourses(driverId: string): Observable<CanSeeRidesResponse> {
+    return this.http.get<CanSeeRidesResponse>(`${this.baseUrl}/balance/${driverId}/can-see-rides`);
+  }
+
   creerSolde(req: SoldeCreateRequest): Observable<Solde> {
     return this.http.post<Solde>(`${this.baseUrl}/balances`, req);
   }
 
-  /** soldeId path variable — backend expects the SoldeChauffeur id. */
   modifierSolde(soldeId: string, req: SoldeUpdateRequest): Observable<Solde> {
     return this.http.put<Solde>(`${this.baseUrl}/balances/${soldeId}`, req);
   }
@@ -38,12 +45,27 @@ export class PaymentService {
     return this.http.delete<void>(`${this.baseUrl}/balances/${soldeId}`);
   }
 
+  /**
+   * Recharge le compte chauffeur. Minimum 1000 RC (10 TND).
+   */
   recharger(req: RechargeRequest): Observable<Transaction> {
     return this.http.post<Transaction>(`${this.baseUrl}/recharge`, req);
   }
 
+  /**
+   * Prélève 10% de commission après une course terminée.
+   * Appelé par Offres_trajet (service interne).
+   */
   preleverCommission(req: CommissionRequest): Observable<Transaction> {
     return this.http.post<Transaction>(`${this.baseUrl}/commission`, req);
+  }
+
+  /**
+   * Prélève 50 RC forfaitaires pour publier une offre.
+   * Appelé par Offres_trajet (service interne).
+   */
+  preleverCreateRideFee(req: CreateRideFeeRequest): Observable<Transaction> {
+    return this.http.post<Transaction>(`${this.baseUrl}/create-ride-fee`, req);
   }
 
   historique(driverId: string): Observable<Transaction[]> {

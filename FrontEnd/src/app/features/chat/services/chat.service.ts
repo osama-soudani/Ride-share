@@ -14,11 +14,10 @@ import {
  * ChatService — handles both REST (conversations + messages) and
  * WebSocket/STOMP (real-time delivery).
  *
- * REST base URL is routed through the ApiGateway proxy (/api → :8086).
- * WebSocket connects directly to the Chat Service on :8083 so SockJS
+ * REST and WebSocket base URLs are configured in the environment.
+ * WebSocket connects directly to the Chat Service so SockJS
  * upgrade headers are not stripped by the proxy.
- * When running in production behind the Gateway, change wsBase to '' and
- * the Gateway WebSocket route (/ws/**) will handle it.
+ * When running behind the Gateway, point environment.wsUrl at the Gateway.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatService implements OnDestroy {
@@ -27,7 +26,7 @@ export class ChatService implements OnDestroy {
 
   private readonly base = `${environment.apiUrl}/api`;
   /** Direct connection to the Chat Service for WebSocket (bypasses Angular proxy). */
-  private readonly wsBase = 'http://localhost:8083';
+  private readonly wsBase = environment.wsUrl;
 
   /**
    * Numeric chat user ID used as senderId / participant filter.

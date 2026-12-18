@@ -4,13 +4,12 @@ import com.rideshare.payment.entity.TypeTransaction;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.UUID;
 
 public record TransactionResponse(
-        UUID id,
+        String id,
         TypeTransaction type,
         BigDecimal montant,
-        UUID courseId,
+        String courseId,
         Instant date
 ) {
 }

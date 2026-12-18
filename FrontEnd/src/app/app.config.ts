@@ -12,7 +12,6 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withInterceptors([loadingInterceptor, authInterceptor])),
     provideAnimationsAsync(),
-    // Initialise Keycloak (check-sso) before the first render / guard runs.
     provideAppInitializer(() => inject(AuthService).init()),
   ],
 };

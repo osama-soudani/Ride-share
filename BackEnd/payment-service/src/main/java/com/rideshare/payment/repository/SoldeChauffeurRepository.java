@@ -12,14 +12,9 @@ import java.util.UUID;
 
 public interface SoldeChauffeurRepository extends JpaRepository<SoldeChauffeur, UUID> {
 
-    Optional<SoldeChauffeur> findByIdChauffeur(UUID idChauffeur);
+    Optional<SoldeChauffeur> findByIdChauffeur(String idChauffeur);
 
-    /**
-     * Verrou pessimiste sur la ligne du solde pendant un débit de commission,
-     * en complément du verrouillage optimiste (@Version) : évite qu'un deuxième
-     * débit concurrent sur le même chauffeur ne lise un solde déjà périmé.
-     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from SoldeChauffeur s where s.idChauffeur = :idChauffeur")
-    Optional<SoldeChauffeur> findByIdChauffeurForUpdate(@Param("idChauffeur") UUID idChauffeur);
+    Optional<SoldeChauffeur> findByIdChauffeurForUpdate(@Param("idChauffeur") String idChauffeur);
 }

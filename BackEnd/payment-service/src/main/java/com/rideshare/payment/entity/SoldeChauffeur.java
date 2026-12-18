@@ -10,9 +10,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Représente le solde prépayé d'un chauffeur.
+ * Représente le solde prépayé d'un chauffeur en RideCoins (1 TND = 100 RC).
  * Le chauffeur recharge ce solde manuellement ; la plateforme y prélève
- * automatiquement sa commission à la clôture de chaque course.
+ * les frais de création (50 RC) et la commission (10%) à la clôture de chaque course.
  */
 @Entity
 @Table(name = "solde_chauffeur", uniqueConstraints = @UniqueConstraint(columnNames = "id_chauffeur"))
@@ -28,12 +28,10 @@ public class SoldeChauffeur {
     private UUID id;
 
     /**
-     * Identifiant du chauffeur côté Keycloak (claim "sub" du JWT).
-     * Référence logique uniquement : aucune clé étrangère physique vers
-     * une autre base de données, conformément au principe "Database per Service".
+     * Identifiant simple du chauffeur (ex. "driver-1" ou claim "sub" Keycloak).
      */
-    @Column(name = "id_chauffeur", nullable = false, updatable = false)
-    private UUID idChauffeur;
+    @Column(name = "id_chauffeur", nullable = false, updatable = false, length = 64)
+    private String idChauffeur;
 
     @Column(name = "montant", nullable = false, precision = 12, scale = 2)
     private BigDecimal montant;
@@ -42,12 +40,12 @@ public class SoldeChauffeur {
     private Instant dateMaj;
 
     @Version
-    private Long version; // verrouillage optimiste, utile en cas d'accès concurrent au solde
+    private Long version;
 
     @OneToMany(mappedBy = "solde", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<Transaction> transactions = new ArrayList<>();
 
-    public static SoldeChauffeur nouveauSolde(UUID idChauffeur) {
+    public static SoldeChauffeur nouveauSolde(String idChauffeur) {
         return SoldeChauffeur.builder()
                 .idChauffeur(idChauffeur)
                 .montant(BigDecimal.ZERO)

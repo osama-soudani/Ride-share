@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+
 import { DemandeCourse, DemandeCourseRequest, StatutDemande } from '../models/ride-request.model';
 
 /** demandeCourse service — routed by the gateway at /api/ride-requests (lb://demandeCourse, :8091). */
