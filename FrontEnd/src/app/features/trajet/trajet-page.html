@@ -36,7 +36,11 @@
       <ng-container matColumnDef="statut">
         <th mat-header-cell *matHeaderCellDef>Statut</th>
         <td mat-cell *matCellDef="let offre">
-          <span class="badge" [class]="'badge ' + offre.statut">{{ offre.statut }}</span>
+          @if (offre.statut !== 'TERMINEE' && offre.statut !== 'ANNULEE') {
+            <span class="badge" [class]="'badge ' + offre.statut">
+              {{ statutLabel(offre.statut) }}
+            </span>
+          }
         </td>
       </ng-container>
       <ng-container matColumnDef="actions">
@@ -45,6 +49,30 @@
           <div class="actions-cell">
             @if (offre.statut === 'OUVERTE') {
               <a mat-stroked-button [routerLink]="['/trajets', offre.id, 'edit']">Modifier</a>
+              <button
+                mat-stroked-button
+                (click)="changerStatut(offre, 'COMPLETE')">
+                Marquer complète
+              </button>
+              <button mat-stroked-button color="warn" (click)="changerStatut(offre, 'ANNULEE')">
+                Annuler
+              </button>
+            }
+            @if (offre.statut === 'COMPLETE') {
+              <button mat-stroked-button (click)="changerStatut(offre, 'EN_COURS')">
+                Commencer
+              </button>
+              <button mat-stroked-button color="warn" (click)="changerStatut(offre, 'ANNULEE')">
+                Annuler
+              </button>
+            }
+            @if (offre.statut === 'EN_COURS') {
+              <button mat-stroked-button (click)="changerStatut(offre, 'TERMINEE')">
+                Terminer
+              </button>
+              <button mat-stroked-button color="warn" (click)="changerStatut(offre, 'ANNULEE')">
+                Annuler
+              </button>
             }
             <button mat-stroked-button color="warn" (click)="supprimer(offre)">Supprimer</button>
           </div>

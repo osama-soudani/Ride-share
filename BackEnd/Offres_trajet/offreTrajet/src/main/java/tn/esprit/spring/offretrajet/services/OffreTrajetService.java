@@ -134,9 +134,9 @@ public class OffreTrajetService {
 
     private boolean transitionValide(StatutOffre actuel, StatutOffre nouveau) {
         return switch (actuel) {
-            case OUVERTE  -> nouveau == StatutOffre.COMPLETE || nouveau == StatutOffre.EN_COURS || nouveau == StatutOffre.ANNULEE;
-            case COMPLETE -> nouveau == StatutOffre.OUVERTE  || nouveau == StatutOffre.EN_COURS || nouveau == StatutOffre.ANNULEE;
-            case EN_COURS -> nouveau == StatutOffre.TERMINEE;
+            case OUVERTE  -> nouveau == StatutOffre.COMPLETE || nouveau == StatutOffre.ANNULEE;
+            case COMPLETE -> nouveau == StatutOffre.EN_COURS || nouveau == StatutOffre.ANNULEE;
+            case EN_COURS -> nouveau == StatutOffre.TERMINEE || nouveau == StatutOffre.ANNULEE;
             default       -> false;   // TERMINEE et ANNULEE sont définitifs
         };
     }

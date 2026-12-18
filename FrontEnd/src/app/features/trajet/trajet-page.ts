@@ -10,7 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
-import { OffreTrajet } from './models/offre-trajet.model';
+import { OffreTrajet, StatutOffre } from './models/offre-trajet.model';
 import { OffreTrajetService } from './services/offre-trajet.service';
 
 @Component({
@@ -49,6 +49,44 @@ export class TrajetPage implements OnInit {
         this.chargement.set(false);
       },
     });
+  }
+
+  protected changerStatut(offre: OffreTrajet, statut: StatutOffre): void {
+    const label = this.statutLabel(statut);
+    const apply = () => {
+      this.service.changerStatut(offre.id, statut).subscribe({
+        next: () => {
+          this.snack.open(`Statut mis à jour : ${label}`, undefined, { duration: 2500 });
+          this.charger();
+        },
+        error: (error) => this.erreur.set(apiErrorMessage(error)),
+      });
+    };
+
+    if (statut !== 'ANNULEE') {
+      apply();
+      return;
+    }
+
+    this.dialog.open(ConfirmDialog, {
+      data: {
+        title: 'Annuler l’offre',
+        message: `Annuler l’offre ${offre.origine.ville} → ${offre.destination.ville} ?`,
+        confirmLabel: 'Annuler',
+      },
+    }).afterClosed().subscribe((confirmed) => {
+      if (confirmed) apply();
+    });
+  }
+
+  protected statutLabel(statut: StatutOffre): string {
+    return {
+      OUVERTE: 'OUVERTE',
+      COMPLETE: 'COMPLÈTE',
+      EN_COURS: 'EN COURS',
+      TERMINEE: 'TERMINÉE',
+      ANNULEE: 'ANNULÉE',
+    }[statut];
   }
 
   protected supprimer(offre: OffreTrajet): void {

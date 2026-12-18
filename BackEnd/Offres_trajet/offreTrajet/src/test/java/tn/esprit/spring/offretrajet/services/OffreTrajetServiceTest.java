@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -101,5 +102,84 @@ class OffreTrajetServiceTest {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
         verify(repository).findByIdAndIdChauffeur(7L, "autre-chauffeur");
+    }
+
+    @Test
+    void uneOffreOuvertePeutPasserManuellementAComplete() {
+        OffreTrajet offre = offreAvecStatut(StatutOffre.OUVERTE, 1);
+        when(repository.findByIdAndIdChauffeur(7L, "keycloak-subject"))
+                .thenReturn(Optional.of(offre));
+        when(repository.save(offre)).thenReturn(offre);
+
+        OffreTrajet complete = service.changerStatut(
+                7L, "keycloak-subject", StatutOffre.COMPLETE);
+
+        assertEquals(StatutOffre.COMPLETE, complete.getStatut());
+        assertEquals(1, complete.getPlacesDisponibles());
+        verify(repository).save(offre);
+    }
+
+    @Test
+    void uneOffreCompletePeutPasserEnCoursPuisTerminee() {
+        OffreTrajet offre = offreAvecStatut(StatutOffre.COMPLETE, 0);
+        when(repository.findByIdAndIdChauffeur(7L, "keycloak-subject"))
+                .thenReturn(Optional.of(offre));
+        when(repository.save(offre)).thenReturn(offre);
+
+        OffreTrajet enCours = service.changerStatut(7L, "keycloak-subject", StatutOffre.EN_COURS);
+        StatutOffre statutEnCours = enCours.getStatut();
+        OffreTrajet terminee = service.changerStatut(7L, "keycloak-subject", StatutOffre.TERMINEE);
+
+        assertEquals(StatutOffre.TERMINEE, terminee.getStatut());
+        assertEquals(StatutOffre.EN_COURS, statutEnCours);
+        verify(repository, times(2)).save(offre);
+    }
+
+    @Test
+    void uneOffreEnCoursPeutEtreAnnulee() {
+        OffreTrajet offre = offreAvecStatut(StatutOffre.EN_COURS, 0);
+        when(repository.findByIdAndIdChauffeur(7L, "keycloak-subject"))
+                .thenReturn(Optional.of(offre));
+        when(repository.save(offre)).thenReturn(offre);
+
+        OffreTrajet annulee = service.changerStatut(7L, "keycloak-subject", StatutOffre.ANNULEE);
+
+        assertEquals(StatutOffre.ANNULEE, annulee.getStatut());
+    }
+
+    @Test
+    void uneOffreOuverteNePeutPasPasserDirectementEnCours() {
+        OffreTrajet offre = offreAvecStatut(StatutOffre.OUVERTE, 0);
+        when(repository.findByIdAndIdChauffeur(7L, "keycloak-subject"))
+                .thenReturn(Optional.of(offre));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.changerStatut(7L, "keycloak-subject", StatutOffre.EN_COURS));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        verify(repository, never()).save(offre);
+    }
+
+    @Test
+    void reduireLesPlacesPasseUneOffreACompleteQuandToutesLesPlacesSontReservees() {
+        OffreTrajet offre = offreAvecStatut(StatutOffre.OUVERTE, 1);
+        when(repository.findByIdAndIdChauffeur(7L, "keycloak-subject"))
+                .thenReturn(Optional.of(offre));
+        when(repository.save(offre)).thenReturn(offre);
+
+        OffreTrajet complete = service.reduirePlaces(7L, "keycloak-subject", 1);
+
+        assertEquals(0, complete.getPlacesDisponibles());
+        assertEquals(StatutOffre.COMPLETE, complete.getStatut());
+    }
+
+    private OffreTrajet offreAvecStatut(StatutOffre statut, int places) {
+        OffreTrajet offre = new OffreTrajet();
+        offre.setId(7L);
+        offre.setIdChauffeur("keycloak-subject");
+        offre.setStatut(statut);
+        offre.setPlacesDisponibles(places);
+        return offre;
     }
 }

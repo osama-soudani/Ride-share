@@ -3,6 +3,11 @@
 .muted { color: var(--mat-sys-on-surface-variant); font-size: .85rem; margin-top: 4px; }
 .actions-cell { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
 .empty-cell { text-align: center; padding: 24px; }
+.badge.OUVERTE { background: #d9f4e4; color: #035c2a; border-color: #8fe0b0; }
+.badge.COMPLETE { background: #e6eaef; color: #4c5766; border-color: #c3ccd4; }
+.badge.EN_COURS { background: #fff3d6; color: #8a5a00; border-color: #ffd97a; }
+.badge.TERMINEE { background: #dceaff; color: #17457f; border-color: #a9c8ff; }
+.badge.ANNULEE { background: #ffe3e3; color: #a51f24; border-color: #ffb3b3; }
 @media (max-width: 720px) {
   mat-card { overflow-x: auto; }
   table { min-width: 680px; }

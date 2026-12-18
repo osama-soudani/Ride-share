@@ -2,7 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { OffreTrajet, OffreTrajetRequest } from '../models/offre-trajet.model';
+import {
+  OffreTrajet,
+  OffreTrajetRequest,
+  StatutOffre,
+} from '../models/offre-trajet.model';
 
 @Injectable({ providedIn: 'root' })
 export class OffreTrajetService {
@@ -23,6 +27,10 @@ export class OffreTrajetService {
 
   modifier(id: number, request: OffreTrajetRequest): Observable<OffreTrajet> {
     return this.http.put<OffreTrajet>(`${this.baseUrl}/${id}`, request);
+  }
+
+  changerStatut(id: number, statut: StatutOffre): Observable<OffreTrajet> {
+    return this.http.patch<OffreTrajet>(`${this.baseUrl}/${id}/statut`, { statut });
   }
 
   supprimer(id: number): Observable<void> {
