@@ -24,9 +24,7 @@ export class MecanicienDialog {
   private fb = inject(FormBuilder);
 
   form = this.fb.nonNullable.group({
-    idCompte: [''],
-    nom: ['', [Validators.required, Validators.maxLength(100)]],
-    telephone: ['', [Validators.required, Validators.maxLength(20)]],
+    idCompte: ['', [Validators.required, Validators.maxLength(36)]],
     rayonInterventionKm: [25, [Validators.required, Validators.min(0.1)]],
     disponible: [true],
     statut: ['ACTIF' as StatutMecanicien],
@@ -38,7 +36,7 @@ export class MecanicienDialog {
     if (this.data.initial) {
       const m = this.data.initial;
       this.selected.set([...(m.specialites ?? [])]);
-      this.form.patchValue({ idCompte: m.idCompte ?? '', nom: m.nom, telephone: m.telephone, rayonInterventionKm: m.rayonInterventionKm, disponible: m.disponible, statut: m.statut, noteMoyenne: m.noteMoyenne ?? null, position: m.position });
+      this.form.patchValue({ idCompte: m.idCompte ?? '', rayonInterventionKm: m.rayonInterventionKm, disponible: m.disponible, statut: m.statut, noteMoyenne: m.noteMoyenne ?? null, position: m.position });
     }
   }
 
@@ -50,8 +48,7 @@ export class MecanicienDialog {
     if (this.form.invalid || this.selected().length === 0) return;
     const v = this.form.getRawValue();
     this.ref.close({
-      idCompte: v.idCompte || null,
-      nom: v.nom, telephone: v.telephone,
+      idCompte: v.idCompte.trim(),
       specialites: this.selected() as any,
       position: v.position,
       rayonInterventionKm: v.rayonInterventionKm,

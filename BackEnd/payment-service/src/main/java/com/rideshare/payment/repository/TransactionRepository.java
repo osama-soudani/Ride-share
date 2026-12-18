@@ -9,5 +9,5 @@ import java.util.UUID;
 
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
 
-    Page<Transaction> findBySolde_IdChauffeurOrderByDateDesc(UUID idChauffeur, Pageable pageable);
+    Page<Transaction> findBySolde_IdChauffeurOrderByDateDesc(String idChauffeur, Pageable pageable);
 }

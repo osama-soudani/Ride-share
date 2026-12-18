@@ -1,28 +1,26 @@
 package com.rideshare.sos.mapper;
 
 import com.rideshare.sos.common.geo.GeometryUtils;
-import com.rideshare.sos.dto.request.MecanicienRequest;
-import com.rideshare.sos.dto.response.MecanicienResponse;
-import com.rideshare.sos.entity.Mecanicien;
+import com.rideshare.sos.dto.request.ProfilMecanicienRequest;
+import com.rideshare.sos.dto.response.ProfilMecanicienResponse;
+import com.rideshare.sos.entity.MLocation;
 
 import java.util.HashSet;
 
-public final class MecanicienMapper {
+public final class ProfilMecanicienMapper {
 
-    private MecanicienMapper() {
+    private ProfilMecanicienMapper() {
     }
 
-    public static Mecanicien toEntity(MecanicienRequest r) {
-        Mecanicien m = new Mecanicien();
+    public static MLocation toEntity(ProfilMecanicienRequest r) {
+        MLocation m = new MLocation();
         updateEntity(m, r);
         return m;
     }
 
     /** Full replacement (PUT semantics). */
-    public static void updateEntity(Mecanicien m, MecanicienRequest r) {
+    public static void updateEntity(MLocation m, ProfilMecanicienRequest r) {
         m.setIdCompte(r.idCompte());
-        m.setNom(r.nom());
-        m.setTelephone(r.telephone());
         m.getSpecialites().clear();
         m.getSpecialites().addAll(new HashSet<>(r.specialites()));
         m.setPosition(GeometryUtils.toPoint(r.position()));
@@ -32,9 +30,9 @@ public final class MecanicienMapper {
         m.setNoteMoyenne(r.noteMoyenne());
     }
 
-    public static MecanicienResponse toResponse(Mecanicien m) {
-        return new MecanicienResponse(
-                m.getId(), m.getIdCompte(), m.getNom(), m.getTelephone(),
+    public static ProfilMecanicienResponse toResponse(MLocation m) {
+        return new ProfilMecanicienResponse(
+                m.getId(), m.getIdCompte(),
                 new HashSet<>(m.getSpecialites()),
                 GeometryUtils.toDto(m.getPosition()),
                 m.getRayonInterventionKm(), m.isDisponible(), m.getStatut(),

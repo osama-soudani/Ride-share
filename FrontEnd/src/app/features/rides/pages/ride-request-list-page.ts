@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -22,7 +22,7 @@ import { RideRequestService } from '../services/ride-request.service';
   styleUrl: './ride-request-list-page.css',
   selector: 'app-ride-request-list-page',
   imports: [
-    DatePipe, DecimalPipe, FormsModule, RouterLink,
+    DatePipe, FormsModule, RouterLink,
     MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule, MatSelectModule,
     MatButtonModule, MatIconModule, MatProgressSpinnerModule,
   ],
@@ -36,7 +36,7 @@ export class RideRequestListPage implements OnInit {
   erreur = signal('');
   chargement = signal(false);
   statuts = STATUTS;
-  columns = ['depart', 'destination', 'prix', 'statut', 'date', 'actions'];
+  columns = ['depart', 'destination', 'statut', 'date', 'actions'];
   idPassager = '';
   statut: StatutDemande | '' = '';
 

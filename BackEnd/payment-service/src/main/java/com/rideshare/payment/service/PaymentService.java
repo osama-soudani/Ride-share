@@ -1,6 +1,10 @@
 package com.rideshare.payment.service;
 
+import com.rideshare.payment.dto.CanSeeRidesResponse;
+import com.rideshare.payment.dto.PriceQuoteRequest;
+import com.rideshare.payment.dto.PriceQuoteResponse;
 import com.rideshare.payment.dto.CommissionRequest;
+import com.rideshare.payment.dto.CreateRideRequest;
 import com.rideshare.payment.dto.RechargeRequest;
 import com.rideshare.payment.dto.SoldeCreateRequest;
 import com.rideshare.payment.dto.SoldeResponse;
@@ -9,37 +13,29 @@ import com.rideshare.payment.dto.TransactionResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.util.UUID;
-
 public interface PaymentService {
 
-    /**
-     * Retourne le solde d'un chauffeur. Crée un solde à zéro s'il n'en existe
-     * pas encore (premier appel pour ce chauffeur).
-     */
-    SoldeResponse consulterSolde(UUID driverId);
+    SoldeResponse consulterSolde(String driverId);
 
-    /**
-     * Enregistre une recharge et augmente le solde du chauffeur.
-     */
     TransactionResponse recharger(RechargeRequest request);
 
-    /**
-     * Prélève la commission liée à une course terminée.
-     * Lève InsufficientBalanceException si le solde est insuffisant (aucune
-     * modification n'est alors effectuée).
-     */
     TransactionResponse preleverCommission(CommissionRequest request);
 
-    Page<TransactionResponse> historique(UUID driverId, Pageable pageable);
+    TransactionResponse preleverFraisCreationRide(CreateRideRequest request);
+
+    CanSeeRidesResponse peutVoirLesCourses(String driverId);
+
+    PriceQuoteResponse calculerPrix(PriceQuoteRequest request);
+
+    Page<TransactionResponse> historique(String driverId, Pageable pageable);
 
     Page<SoldeResponse> listerSoldes(Pageable pageable);
 
-    SoldeResponse consulterSoldeParId(UUID soldeId);
+    SoldeResponse consulterSoldeParId(String soldeIdOrDriverId);
 
     SoldeResponse creerSolde(SoldeCreateRequest request);
 
-    SoldeResponse modifierSolde(UUID soldeId, SoldeUpdateRequest request);
+    SoldeResponse modifierSolde(String soldeIdOrDriverId, SoldeUpdateRequest request);
 
-    void supprimerSolde(UUID soldeId);
+    void supprimerSolde(String soldeIdOrDriverId);
 }

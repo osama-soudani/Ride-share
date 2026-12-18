@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * Trace une opération financière sur le solde d'un chauffeur :
- * soit une recharge, soit un prélèvement de commission lié à une course.
+ * RECHARGE, COMMISSION (10% fin de course) ou CREATE_RIDE (50 RC forfaitaire).
  */
 @Entity
 @Table(name = "transaction")
@@ -36,11 +36,16 @@ public class Transaction {
     private BigDecimal montant;
 
     /**
-     * Référence à la course concernée. Rempli uniquement pour une transaction
-     * de type COMMISSION ; nul pour une RECHARGE.
+     * Référence à la course concernée (COMMISSION). Nul pour RECHARGE.
      */
-    @Column(name = "id_course_ref")
-    private UUID idCourseRef;
+    @Column(name = "id_course_ref", length = 64)
+    private String idCourseRef;
+
+    /**
+     * Référence générique à l'offre créée (CREATE_RIDE).
+     */
+    @Column(name = "id_reference", length = 64)
+    private String idReference;
 
     @Column(name = "date_transaction", nullable = false)
     private Instant date;

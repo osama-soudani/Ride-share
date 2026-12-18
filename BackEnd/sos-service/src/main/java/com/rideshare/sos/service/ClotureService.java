@@ -13,7 +13,7 @@ import com.rideshare.sos.mapper.DemandeSOSMapper;
 import com.rideshare.sos.mapper.InterventionMapper;
 import com.rideshare.sos.repository.DemandeSOSRepository;
 import com.rideshare.sos.repository.InterventionRepository;
-import com.rideshare.sos.repository.MecanicienRepository;
+import com.rideshare.sos.repository.ProfilMecanicienRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,11 +30,11 @@ public class ClotureService {
             EnumSet.of(StatutDemandeSOS.EN_ATTENTE, StatutDemandeSOS.ASSIGNEE, StatutDemandeSOS.EN_ROUTE);
 
     private final DemandeSOSRepository demandeRepository;
-    private final MecanicienRepository mecanicienRepository;
+    private final ProfilMecanicienRepository mecanicienRepository;
     private final InterventionRepository interventionRepository;
 
     public ClotureService(DemandeSOSRepository demandeRepository,
-                          MecanicienRepository mecanicienRepository,
+                          ProfilMecanicienRepository mecanicienRepository,
                           InterventionRepository interventionRepository) {
         this.demandeRepository = demandeRepository;
         this.mecanicienRepository = mecanicienRepository;

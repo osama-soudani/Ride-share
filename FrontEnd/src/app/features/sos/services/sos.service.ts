@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+
 import {
   Candidat, DemandeSOS, DemandeSOSRequest, DemandeSOSUpdateRequest, Estimation,
   Intervention, InterventionRequest, Mecanicien, MecanicienRequest, TerminerRequest,
@@ -37,8 +38,9 @@ export class SosService {
 
   // --- ML / anomalies ---
   estimer(idDemande: number): Observable<Estimation> { return this.http.post<Estimation>(`${this.base}/ml/demandes/${idDemande}/estimer`, {}); }
-  analyserAnomalie(interventionId: number, idChauffeur: string): Observable<any> {
-    return this.http.get(`${this.base}/anomalies/${interventionId}`, { params: { idChauffeur } });
+  /** The driver id is read from the JWT by sos-service (ownership check → 403). */
+  analyserAnomalie(interventionId: number): Observable<any> {
+    return this.http.get(`${this.base}/anomalies/${interventionId}`);
   }
 
   // --- Mécaniciens ---

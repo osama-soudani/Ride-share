@@ -2,13 +2,12 @@
 <form [formGroup]="form" (ngSubmit)="submit()">
   <mat-dialog-content class="form-grid dialog-content-lg">
     <mat-form-field appearance="outline">
-      <mat-label>ID compte auth (optionnel, max 24 car.)</mat-label>
+      <mat-label>ID compte Keycloak (obligatoire, max 36 car.)</mat-label>
       <input matInput formControlName="idCompte" />
+      <mat-hint>ID (UUID) d’un compte Keycloak existant ayant le rôle MECANICIEN — Keycloak › Users › Details › ID. Sinon l’enregistrement est refusé.</mat-hint>
+      @if (form.controls.idCompte.hasError('required')) { <mat-error>ID compte requis</mat-error> }
+      @if (form.controls.idCompte.hasError('maxlength')) { <mat-error>36 caractères maximum</mat-error> }
     </mat-form-field>
-    <div class="two-cols">
-      <mat-form-field appearance="outline"><mat-label>Nom</mat-label><input matInput formControlName="nom" /></mat-form-field>
-      <mat-form-field appearance="outline"><mat-label>Téléphone</mat-label><input matInput formControlName="telephone" /></mat-form-field>
-    </div>
     <div>
       <p class="hint">Spécialités (au moins une)</p>
       @for (s of specialites; track s) {

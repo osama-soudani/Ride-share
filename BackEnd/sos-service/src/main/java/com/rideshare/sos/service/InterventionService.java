@@ -8,7 +8,7 @@ import com.rideshare.sos.entity.Intervention;
 import com.rideshare.sos.mapper.InterventionMapper;
 import com.rideshare.sos.repository.DemandeSOSRepository;
 import com.rideshare.sos.repository.InterventionRepository;
-import com.rideshare.sos.repository.MecanicienRepository;
+import com.rideshare.sos.repository.ProfilMecanicienRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,11 +20,11 @@ public class InterventionService {
 
     private final InterventionRepository repository;
     private final DemandeSOSRepository demandeRepository;
-    private final MecanicienRepository mecanicienRepository;
+    private final ProfilMecanicienRepository mecanicienRepository;
 
     public InterventionService(InterventionRepository repository,
                                DemandeSOSRepository demandeRepository,
-                               MecanicienRepository mecanicienRepository) {
+                               ProfilMecanicienRepository mecanicienRepository) {
         this.repository = repository;
         this.demandeRepository = demandeRepository;
         this.mecanicienRepository = mecanicienRepository;

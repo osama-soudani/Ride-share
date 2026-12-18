@@ -7,11 +7,9 @@ import com.rideshare.sos.entity.enums.StatutMecanicien;
 import java.time.Instant;
 import java.util.Set;
 
-public record MecanicienResponse(
+public record ProfilMecanicienResponse(
         Long id,
         String idCompte,
-        String nom,
-        String telephone,
         Set<Specialite> specialites,
         GeoPointDto position,
         Double rayonInterventionKm,

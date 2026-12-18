@@ -7,8 +7,7 @@ import java.util.Set;
 
 public record CandidatResponse(
         Long idMecanicien,
-        String nom,
-        String telephone,
+        String idCompte,
         Set<Specialite> specialites,
         Double noteMoyenne,
         GeoPointDto position,

@@ -4,7 +4,6 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 
 @Document(collection = "demandes_course")
@@ -17,9 +16,15 @@ public class DemandeCourse {
     @Indexed
     private String idPassager;
 
-    private GeoPoint depart;
-    private GeoPoint destination;
-    private BigDecimal prixPropose;
+    // ----- Départ -----
+    private String departAdresse;
+    private Double departLatitude;
+    private Double departLongitude;
+
+    // ----- Destination -----
+    private String destinationAdresse;
+    private Double destinationLatitude;
+    private Double destinationLongitude;
 
     @Indexed
     private StatutDemande statut;
@@ -35,14 +40,23 @@ public class DemandeCourse {
     public String getIdPassager() { return idPassager; }
     public void setIdPassager(String idPassager) { this.idPassager = idPassager; }
 
-    public GeoPoint getDepart() { return depart; }
-    public void setDepart(GeoPoint depart) { this.depart = depart; }
+    public String getDepartAdresse() { return departAdresse; }
+    public void setDepartAdresse(String departAdresse) { this.departAdresse = departAdresse; }
 
-    public GeoPoint getDestination() { return destination; }
-    public void setDestination(GeoPoint destination) { this.destination = destination; }
+    public Double getDepartLatitude() { return departLatitude; }
+    public void setDepartLatitude(Double departLatitude) { this.departLatitude = departLatitude; }
 
-    public BigDecimal getPrixPropose() { return prixPropose; }
-    public void setPrixPropose(BigDecimal prixPropose) { this.prixPropose = prixPropose; }
+    public Double getDepartLongitude() { return departLongitude; }
+    public void setDepartLongitude(Double departLongitude) { this.departLongitude = departLongitude; }
+
+    public String getDestinationAdresse() { return destinationAdresse; }
+    public void setDestinationAdresse(String destinationAdresse) { this.destinationAdresse = destinationAdresse; }
+
+    public Double getDestinationLatitude() { return destinationLatitude; }
+    public void setDestinationLatitude(Double destinationLatitude) { this.destinationLatitude = destinationLatitude; }
+
+    public Double getDestinationLongitude() { return destinationLongitude; }
+    public void setDestinationLongitude(Double destinationLongitude) { this.destinationLongitude = destinationLongitude; }
 
     public StatutDemande getStatut() { return statut; }
     public void setStatut(StatutDemande statut) { this.statut = statut; }

@@ -7,9 +7,9 @@
   <mat-card appearance="outlined">
     @if (chargement()) { <mat-progress-spinner mode="indeterminate" class="page-spinner" /> }
     <table mat-table [dataSource]="mecaniciens()" class="full-width">
-      <ng-container matColumnDef="nom">
-        <th mat-header-cell *matHeaderCellDef>Nom</th>
-        <td mat-cell *matCellDef="let m"><strong>{{ m.nom }}</strong><br /><span class="hint">{{ m.telephone }}</span></td>
+      <ng-container matColumnDef="idCompte">
+        <th mat-header-cell *matHeaderCellDef>Compte Keycloak</th>
+        <td mat-cell *matCellDef="let m"><strong>#{{ m.id }}</strong><br /><code class="hint">{{ m.idCompte }}</code></td>
       </ng-container>
       <ng-container matColumnDef="specialites">
         <th mat-header-cell *matHeaderCellDef>Spécialités</th>
