@@ -1,18 +1,18 @@
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, NgModel, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Router } from '@angular/router';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
-import { OffreTrajet, TrajetService } from './trajet.service';
-import { MatListModule } from '@angular/material/list';
+import { TrajetService, OffreTrajet } from './trajet.service';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 
 @Component({
   selector: 'app-trajet-page',
@@ -20,14 +20,15 @@ import { MatListModule } from '@angular/material/list';
   styleUrl: './trajet-page.css',
   imports: [
     ReactiveFormsModule,
+    DatePipe,
     MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatIconModule, MatSelectModule,MatListModule
+    MatButtonModule, MatIconModule,FormsModule,DecimalPipe,MatProgressSpinner
   ],
 })
 export class TrajetPage implements OnInit {
   private trajet = inject(TrajetService);
-  private dialog = inject(MatDialog);
   private snack = inject(MatSnackBar);
+  private router = inject(Router);
   private fb = inject(FormBuilder);
 
   offres = signal<OffreTrajet[]>([]);
@@ -36,21 +37,12 @@ export class TrajetPage implements OnInit {
   chargement = signal(false);
 
   driverId = '';
-  offreForm = this.fb.nonNullable.group({
-    villeDepart: ['', Validators.required],
-    villeDestination: ['', Validators.required],
-    prixAttendu: [0, [Validators.required, Validators.min(0.01)]],
-    dateExpiration: ['', Validators.required],
-  });
-
-  finishForm = this.fb.nonNullable.group({
-    courseId: ['', Validators.required],
-    montantGagne: [0, [Validators.required, Validators.min(0.01)]],
-  });
+  columns = ['id', 'villeDepart', 'villeDestination', 'prix', 'statut', 'dateExp', 'actions'];
 
   ngOnInit(): void {
-    this.driverId = localStorage.getItem('trajet_driver_id') || '';
-    if (this.driverId) {
+    const saved = localStorage.getItem('trajet_driver_id');
+    if (saved) {
+      this.driverId = saved;
       this.verifierPeutVoir();
       this.chargerOffres();
     }
@@ -81,24 +73,34 @@ export class TrajetPage implements OnInit {
     });
   }
 
+  goToPayment(): void {
+    void this.router.navigate(['/payment']);
+  }
+
   creerOffre(): void {
-    if (this.offreForm.invalid) return;
     if (!this.driverId) { this.erreur.set('Driver ID requis.'); return; }
+    if (!this.peutVoir()?.allowed) { this.erreur.set('Solde insuffisant pour publier une offre.'); return; }
 
-    const req = {
+    const villeDepart = prompt('Ville de départ :', 'Tunis');
+    if (!villeDepart) return;
+    const villeDestination = prompt('Ville de destination :', 'Sfax');
+    if (!villeDestination) return;
+    const prixAttendu = parseFloat(prompt('Prix attendu (TND) :', '10') || '0');
+    if (!prixAttendu || prixAttendu <= 0) return;
+
+    const prixAttenduRC = prixAttendu * 100; // TND -> RC
+
+    this.trajet.creerOffre({
       driverId: this.driverId,
-      villeDepart: this.offreForm.controls.villeDepart.value,
-      villeDestination: this.offreForm.controls.villeDestination.value,
-      prixAttendu: this.offreForm.controls.prixAttendu.value,
-      dateExpiration: this.offreForm.controls.dateExpiration.value,
-    };
-
-    this.trajet.creerOffre(req).subscribe({
+      villeDepart,
+      villeDestination,
+      prixAttendu: prixAttenduRC,
+      dateExpiration: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    }).subscribe({
       next: () => {
-        this.snack.open('Offre créée — 50 RC prélevés', undefined, { duration: 2500 });
+        this.snack.open('Offre publiée — 50 RC prélevés', undefined, { duration: 2500 });
         this.chargerOffres();
         this.verifierPeutVoir();
-        this.offreForm.reset({ prixAttendu: 0 });
       },
       error: (e) => this.erreur.set(apiErrorMessage(e)),
     });
@@ -107,33 +109,20 @@ export class TrajetPage implements OnInit {
   terminerRide(offre: OffreTrajet): void {
     const courseId = prompt(`ID de la course pour l'offre #${offre.id}:`);
     if (!courseId) return;
+    const montantGagneTND = parseFloat(prompt(`Montant gagné (TND) pour l'offre #${offre.id}:`) || '0');
+    if (!montantGagneTND || montantGagneTND <= 0) return;
 
-    const montantGagne = prompt(`Montant gagné (RC) pour l'offre #${offre.id}:`);
-    if (!montantGagne) return;
-
-    const req = {
+    this.trajet.terminerRide({
       driverId: this.driverId,
       courseId: courseId.trim(),
-      montantGagne: parseFloat(montantGagne),
-    };
-
-    this.trajet.terminerRide(req).subscribe({
+      montantGagne: montantGagneTND * 100, // TND -> RC
+    }).subscribe({
       next: () => {
         this.snack.open('Ride terminé — commission (10%) prélevée', undefined, { duration: 2500 });
         this.chargerOffres();
         this.verifierPeutVoir();
       },
       error: (e) => this.erreur.set(apiErrorMessage(e)),
-    });
-  }
-
-  supprimerOffre(id: number): void {
-    this.dialog.open(ConfirmDialog, {
-      data: { title: 'Supprimer l’offre', message: `Supprimer l’offre #${id} ?`, confirmLabel: 'Supprimer' }
-    }).afterClosed().subscribe((ok) => {
-      if (!ok) return;
-      // Note: delete endpoint not implemented in backend yet
-      this.snack.open('Suppression non disponible côté backend', undefined, { duration: 2500 });
     });
   }
 }

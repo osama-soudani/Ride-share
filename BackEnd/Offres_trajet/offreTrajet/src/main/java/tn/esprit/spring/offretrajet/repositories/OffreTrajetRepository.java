@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface OffreTrajetRepository extends JpaRepository<OffreTrajet, Long> {
     List<OffreTrajet> findByStatut(StatutOffre statut);
-    List<OffreTrajet> findByIdChauffeur(Long idChauffeur);
+    List<OffreTrajet> findByIdChauffeur(String idChauffeur);
 }

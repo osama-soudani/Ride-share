@@ -1,26 +1,94 @@
 <div class="page">
-  <div class="page-header"><h1>Offres de trajet</h1></div>
-  <mat-card appearance="outlined">
-    <mat-card-header>
-      <mat-icon mat-card-avatar>construction</mat-icon>
-      <mat-card-title>Service pas encore implémenté</mat-card-title>
-      <mat-card-subtitle>offreTrajet · port 8089 · route gateway <code>/api/trajet/**</code></mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      <p>
-        Le module <code>BackEnd/Offres_trajet/offreTrajet</code> ne contient pour l’instant que
-        <code>OffreTrajetApplication</code> : aucun contrôleur, entité ou endpoint. Cette page est le
-        gabarit prêt à brancher dès que l’API existe.
-      </p>
-      <mat-list>
-        <div mat-subheader>À brancher quand le service exposera ses endpoints :</div>
-        <mat-list-item><mat-icon matListItemIcon>list</mat-icon><span matListItemTitle>Liste des offres (ville départ → destination, date, prix, places)</span></mat-list-item>
-        <mat-list-item><mat-icon matListItemIcon>add_circle</mat-icon><span matListItemTitle>Formulaire de création / édition d’une offre</span></mat-list-item>
-        <mat-list-item><mat-icon matListItemIcon>event_seat</mat-icon><span matListItemTitle>Réservation de places par un passager</span></mat-list-item>
-      </mat-list>
-    </mat-card-content>
-    <mat-card-actions>
-      <button mat-stroked-button disabled>Créer une offre (bientôt)</button>
-    </mat-card-actions>
-  </mat-card>
+  <div class="page-header">
+    <h1>Offres de trajet</h1>
+    <div class="driver-controls">
+      <mat-form-field appearance="outline" class="driver-id-field">
+        <mat-label>Votre driver ID</mat-label>
+        <input matInput [(ngModel)]="driverId" (change)="setDriverId(driverId)" />
+      </mat-form-field>
+    </div>
+  </div>
+
+  @if (erreur()) { <mat-error class="error-banner">{{ erreur() }}</mat-error> }
+
+  @if (peutVoir() && !peutVoir()!.allowed) {
+    <mat-card appearance="outlined" class="balance-block">
+      <mat-card-content>
+        <mat-icon>error</mat-icon>
+        <strong>Solde insuffisant pour voir les offres</strong>
+        <p>
+          Solde actuel : <strong>{{ peutVoir()!.currentBalance | number:'1.0-0' }} RC</strong><br />
+          Minimum requis : {{ peutVoir()!.minimumRequired }} RC<br />
+          Rechargez votre compte avant de pouvoir consulter ou publier des offres.
+        </p>
+        <button mat-stroked-button color="primary" (click)="goToPayment()"><mat-icon>savings</mat-icon> Aller à Paiements & soldes</button>
+      </mat-card-content>
+    </mat-card>
+  } @else {
+    <div class="filters-bar">
+      <button mat-stroked-button (click)="chargerOffres()" [disabled]="chargement()">
+        <mat-icon>refresh</mat-icon> Rafraîchir
+      </button>
+      <button mat-flat-button color="primary" (click)="creerOffre()" [disabled]="!peutVoir()!.allowed || chargement()">
+        <mat-icon>add_road</mat-icon> Publier une offre (50 RC)
+      </button>
+    </div>
+
+    <mat-card appearance="outlined" class="mt-16">
+      <mat-card-header>
+        <mat-card-title>Mes offres</mat-card-title>
+        <mat-card-subtitle>{{ offres().length }} offre(s)</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @if (chargement()) {
+          <mat-progress-spinner mode="indeterminate" class="page-spinner" />
+        } @else if (offres().length === 0) {
+          <p class="empty-cell">Aucune offre trouvée.</p>
+        } @else {
+          <table mat-table [dataSource]="offres()" class="full-width">
+            <ng-container matColumnDef="id">
+              <th mat-header-cell *matHeaderCellDef>#</th>
+              <td mat-cell *matCellDef="let o">{{ o.id }}</td>
+            </ng-container>
+            <ng-container matColumnDef="villeDepart">
+              <th mat-header-cell *matHeaderCellDef>Départ</th>
+              <td mat-cell *matCellDef="let o">{{ o.villeDepart }}</td>
+            </ng-container>
+            <ng-container matColumnDef="villeDestination">
+              <th mat-header-cell *matHeaderCellDef>Destination</th>
+              <td mat-cell *matCellDef="let o">{{ o.villeDestination }}</td>
+            </ng-container>
+            <ng-container matColumnDef="prix">
+              <th mat-header-cell *matHeaderCellDef>Prix attendu (RC)</th>
+              <td mat-cell *matCellDef="let o">{{ o.prixAttendu | number:'1.0-0' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="statut">
+              <th mat-header-cell *matHeaderCellDef>Statut</th>
+              <td mat-cell *matCellDef="let o"><span class="badge" [class]="o.statut">{{ o.statut }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="dateExp">
+              <th mat-header-cell *matHeaderCellDef>Expire le</th>
+              <td mat-cell *matCellDef="let o">{{ o.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let o">
+                <div class="actions-cell">
+                  @if (o.statut === 'ACTIVE') {
+                    <button mat-stroked-button color="warn" (click)="terminerRide(o)">
+                      <mat-icon>check_circle</mat-icon> Terminer
+                    </button>
+                  } @else {
+                    <button mat-stroked-button disabled>{{ o.statut }}</button>
+                  }
+                </div>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
 </div>

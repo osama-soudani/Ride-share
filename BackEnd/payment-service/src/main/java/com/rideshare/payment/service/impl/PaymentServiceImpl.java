@@ -1,6 +1,8 @@
 package com.rideshare.payment.service.impl;
 
 import com.rideshare.payment.dto.CanSeeRidesResponse;
+import com.rideshare.payment.dto.PriceQuoteRequest;
+import com.rideshare.payment.dto.PriceQuoteResponse;
 import com.rideshare.payment.dto.CommissionRequest;
 import com.rideshare.payment.dto.CreateRideRequest;
 import com.rideshare.payment.dto.RechargeRequest;
@@ -48,10 +50,13 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${min.recharge.amount:1000}")
     private BigDecimal minRechargeAmount;
 
+    @Value("${ride.price.per.km:8}")
+    private BigDecimal pricePerKm;
+
     @Override
     @Transactional(readOnly = true)
     public SoldeResponse consulterSolde(String driverId) {
-        SoldeChauffeur solde = getOuCreerSolde(UUID.fromString(driverId));
+        SoldeChauffeur solde = getOuCreerSolde(driverId);
         return toSoldeResponse(solde);
     }
 
@@ -60,13 +65,13 @@ public class PaymentServiceImpl implements PaymentService {
     public TransactionResponse recharger(RechargeRequest request) {
         if (request.montant().compareTo(minRechargeAmount) < 0) {
             throw new InsufficientBalanceException(
-                    UUID.fromString(request.driverId()),
+                    request.driverId(),
                     request.montant(),
                     minRechargeAmount
             );
         }
 
-        SoldeChauffeur solde = getOuCreerSoldeForUpdate(UUID.fromString(request.driverId()));
+        SoldeChauffeur solde = getOuCreerSoldeForUpdate(request.driverId());
 
         solde.setMontant(solde.getMontant().add(request.montant()));
         solde.setDateMaj(Instant.now());
@@ -88,14 +93,14 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public TransactionResponse preleverCommission(CommissionRequest request) {
-        SoldeChauffeur solde = getOuCreerSoldeForUpdate(UUID.fromString(request.driverId()));
+        SoldeChauffeur solde = getOuCreerSoldeForUpdate(request.driverId());
 
         BigDecimal montantCommission = request.montantCourse()
                 .multiply(commissionRate)
                 .setScale(2, RoundingMode.HALF_UP);
 
         if (solde.getMontant().compareTo(montantCommission) < 0) {
-            throw new InsufficientBalanceException(UUID.fromString(request.driverId()), solde.getMontant(), montantCommission);
+            throw new InsufficientBalanceException(request.driverId(), solde.getMontant(), montantCommission);
         }
 
         solde.setMontant(solde.getMontant().subtract(montantCommission));
@@ -106,7 +111,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .solde(solde)
                 .type(TypeTransaction.COMMISSION)
                 .montant(montantCommission)
-                .idCourseRef(UUID.fromString(request.courseId()))
+                .idCourseRef(request.courseId())
                 .idReference(null)
                 .date(Instant.now())
                 .build();
@@ -118,10 +123,10 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional
     public TransactionResponse preleverFraisCreationRide(CreateRideRequest request) {
-        SoldeChauffeur solde = getOuCreerSoldeForUpdate(UUID.fromString(request.driverId()));
+        SoldeChauffeur solde = getOuCreerSoldeForUpdate(request.driverId());
 
         if (solde.getMontant().compareTo(rideCreateFee) < 0) {
-            throw new InsufficientBalanceException(UUID.fromString(request.driverId()), solde.getMontant(), rideCreateFee);
+            throw new InsufficientBalanceException(request.driverId(), solde.getMontant(), rideCreateFee);
         }
 
         solde.setMontant(solde.getMontant().subtract(rideCreateFee));
@@ -133,7 +138,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .type(TypeTransaction.CREATE_RIDE)
                 .montant(rideCreateFee)
                 .idCourseRef(null)
-                .idReference(UUID.fromString(request.rideId()))
+                .idReference(request.rideId())
                 .date(Instant.now())
                 .build();
         transactionRepository.save(transaction);
@@ -144,15 +149,22 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional(readOnly = true)
     public CanSeeRidesResponse peutVoirLesCourses(String driverId) {
-        SoldeChauffeur solde = getOuCreerSolde(UUID.fromString(driverId));
+        SoldeChauffeur solde = getOuCreerSolde(driverId);
         boolean allowed = solde.getMontant().compareTo(minBalanceToSeeRides) >= 0;
         return new CanSeeRidesResponse(allowed, solde.getMontant(), minBalanceToSeeRides);
     }
 
     @Override
+    public PriceQuoteResponse calculerPrix(PriceQuoteRequest request) {
+        BigDecimal montant = request.distanceKm().multiply(pricePerKm)
+                .setScale(0, RoundingMode.CEILING);
+        return new PriceQuoteResponse(request.distanceKm(), pricePerKm, montant, "RC");
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public Page<TransactionResponse> historique(String driverId, Pageable pageable) {
-        return transactionRepository.findBySolde_IdChauffeurOrderByDateDesc(UUID.fromString(driverId), pageable)
+        return transactionRepository.findBySolde_IdChauffeurOrderByDateDesc(driverId, pageable)
                 .map(this::toTransactionResponse);
     }
 
@@ -164,21 +176,19 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional(readOnly = true)
-    public SoldeResponse consulterSoldeParId(UUID soldeId) {
-        SoldeChauffeur solde = soldeRepository.findById(soldeId)
-                .orElseThrow(() -> new SoldeNotFoundException(soldeId));
-        return toSoldeResponse(solde);
+    public SoldeResponse consulterSoldeParId(String soldeId) {
+        return toSoldeResponse(findSolde(soldeId));
     }
 
     @Override
     @Transactional
     public SoldeResponse creerSolde(SoldeCreateRequest request) {
-        if (soldeRepository.findByIdChauffeur(UUID.fromString(request.driverId())).isPresent()) {
-            throw new SoldeAlreadyExistsException(UUID.fromString(request.driverId()));
+        if (soldeRepository.findByIdChauffeur(request.driverId()).isPresent()) {
+            throw new SoldeAlreadyExistsException(request.driverId());
         }
 
         SoldeChauffeur solde = SoldeChauffeur.builder()
-                .idChauffeur(UUID.fromString(request.driverId()))
+                .idChauffeur(request.driverId())
                 .montant(request.montant())
                 .dateMaj(Instant.now())
                 .build();
@@ -187,9 +197,8 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
-    public SoldeResponse modifierSolde(UUID soldeId, SoldeUpdateRequest request) {
-        SoldeChauffeur solde = soldeRepository.findById(soldeId)
-                .orElseThrow(() -> new SoldeNotFoundException(soldeId));
+    public SoldeResponse modifierSolde(String soldeId, SoldeUpdateRequest request) {
+        SoldeChauffeur solde = findSolde(soldeId);
         solde.setMontant(request.montant());
         solde.setDateMaj(Instant.now());
         return toSoldeResponse(soldeRepository.save(solde));
@@ -197,18 +206,28 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     @Transactional
-    public void supprimerSolde(UUID soldeId) {
-        SoldeChauffeur solde = soldeRepository.findById(soldeId)
-                .orElseThrow(() -> new SoldeNotFoundException(soldeId));
-        soldeRepository.delete(solde);
+    public void supprimerSolde(String soldeId) {
+        soldeRepository.delete(findSolde(soldeId));
     }
 
-    private SoldeChauffeur getOuCreerSolde(UUID idChauffeur) {
+    /** Accepts a solde PK (UUID) or a simple driverId string ("chauffeur", "1", ...). */
+    private SoldeChauffeur findSolde(String soldeIdOrDriverId) {
+        try {
+            return soldeRepository.findById(UUID.fromString(soldeIdOrDriverId))
+                    .or(() -> soldeRepository.findByIdChauffeur(soldeIdOrDriverId))
+                    .orElseThrow(() -> new SoldeNotFoundException(soldeIdOrDriverId));
+        } catch (IllegalArgumentException e) {
+            return soldeRepository.findByIdChauffeur(soldeIdOrDriverId)
+                    .orElseThrow(() -> new SoldeNotFoundException(soldeIdOrDriverId));
+        }
+    }
+
+    private SoldeChauffeur getOuCreerSolde(String idChauffeur) {
         return soldeRepository.findByIdChauffeur(idChauffeur)
                 .orElseGet(() -> soldeRepository.save(SoldeChauffeur.nouveauSolde(idChauffeur)));
     }
 
-    private SoldeChauffeur getOuCreerSoldeForUpdate(UUID idChauffeur) {
+    private SoldeChauffeur getOuCreerSoldeForUpdate(String idChauffeur) {
         return soldeRepository.findByIdChauffeurForUpdate(idChauffeur)
                 .orElseGet(() -> soldeRepository.save(SoldeChauffeur.nouveauSolde(idChauffeur)));
     }
@@ -219,7 +238,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     private TransactionResponse toTransactionResponse(Transaction transaction) {
         return new TransactionResponse(
-                transaction.getId().toString(),
+                transaction.getId() != null ? transaction.getId().toString() : null,
                 transaction.getType(),
                 transaction.getMontant(),
                 transaction.getIdCourseRef() != null ? transaction.getIdCourseRef().toString() : null,

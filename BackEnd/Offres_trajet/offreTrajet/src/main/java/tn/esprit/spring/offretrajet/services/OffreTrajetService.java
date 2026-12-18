@@ -6,8 +6,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.spring.offretrajet.entities.*;
 import tn.esprit.spring.offretrajet.repositories.OffreTrajetRepository;
@@ -20,20 +23,95 @@ import java.util.List;
 public class OffreTrajetService {
 
     private final OffreTrajetRepository repo;
+    private final RestTemplate restTemplate;
 
+    @Value("${payment.service.url:http://localhost:8085}")
+    private String paymentServiceUrl;
+
+    @Transactional
     public OffreTrajet creer(OffreTrajet o) {
         if (o.getPlacesDisponibles() < 1)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Au moins une place est requise");
         if (!o.getHoraireDepart().isAfter(LocalDateTime.now()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'horaire de départ doit être dans le futur");
+        // Connection paiement : le chauffeur connecté doit avoir assez de RideCoins (payment décide des montants).
+        if (!canSeeRides(o.getIdChauffeur()).allowed())
+            throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED,
+                    "Solde RideCoins insuffisant pour publier une offre : rechargez votre compte.");
+        // Prix automatique par payment-service selon la distance : prixTotal = prix du trajet complet (RC).
+        // prixParPlace affiché = prixTotal / nombre de places initiales (prix par place si la voiture est pleine).
+        BigDecimal distance = distanceKm(o);
+        BigDecimal prixTotal = calculerPrix(distance).prixTotal();
+        o.setDistanceKm(distance);
+        o.setPrixTotal(prixTotal);
+        o.setPlacesInitiales(o.getPlacesDisponibles());
+        o.setPrixParPlace(prixTotal.divide(BigDecimal.valueOf(o.getPlacesDisponibles()), 0, java.math.RoundingMode.CEILING));
         o.setId(null);
         o.setStatut(StatutOffre.OUVERTE);
-        return repo.save(o);
+        OffreTrajet saved = repo.saveAndFlush(o);
+        preleverFraisCreation(o.getIdChauffeur(), String.valueOf(saved.getId()));
+        return saved;
     }
+
+    // --- Appels synchrones vers payment-service (JWT du chauffeur transféré par RestTemplateConfig) ---
+
+    private CanSeeRidesResponse canSeeRides(String driverId) {
+        try {
+            return restTemplate.getForObject(paymentServiceUrl + "/api/payments/balance/{driverId}/can-see-rides", CanSeeRidesResponse.class, driverId);
+        } catch (RestClientResponseException e) { throw translate(e); }
+    }
+
+    private PriceQuoteResponse calculerPrix(BigDecimal distanceKm) {
+        try {
+            return restTemplate.postForObject(paymentServiceUrl + "/api/payments/price-quote", new PriceQuoteRequest(distanceKm), PriceQuoteResponse.class);
+        } catch (RestClientResponseException e) { throw translate(e); }
+    }
+
+    /** Distance (km) entre origine et destination des points GPS de l'offre (formule de Haversine). */
+    static BigDecimal distanceKm(OffreTrajet o) {
+        double lat1 = Math.toRadians(o.getOrigine().getLatitude());
+        double lat2 = Math.toRadians(o.getDestination().getLatitude());
+        double dLat = lat2 - lat1;
+        double dLon = Math.toRadians(o.getDestination().getLongitude() - o.getOrigine().getLongitude());
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        double km = 6371.0 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return BigDecimal.valueOf(km).setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
+    private void preleverCommission(String driverId, String courseId, BigDecimal montantCourse) {
+        try {
+            restTemplate.postForObject(paymentServiceUrl + "/api/payments/commission", new CommissionRequest(driverId, courseId, montantCourse), Void.class);
+        } catch (RestClientResponseException e) { throw translate(e); }
+    }
+
+    private void preleverFraisCreation(String driverId, String rideId) {
+        try {
+            restTemplate.postForObject(paymentServiceUrl + "/api/payments/create-ride-fee", new CreateRideFeeRequest(driverId, rideId), Void.class);
+        } catch (RestClientResponseException e) { throw translate(e); }
+    }
+
+    private ResponseStatusException translate(RestClientResponseException e) {
+        HttpStatusCode status = e.getStatusCode();
+        String msg = e.getResponseBodyAsString();
+        int i = msg.indexOf("\"message\"");
+        if (i >= 0) {
+            String rest = msg.substring(i + "\"message\"".length());
+            int a = rest.indexOf('"'), b = rest.indexOf('"', a + 1);
+            if (a >= 0 && b > a) msg = rest.substring(a + 1, b);
+        }
+        return new ResponseStatusException(status.isError() ? status : HttpStatus.BAD_GATEWAY, msg);
+    }
+
+    public record CanSeeRidesResponse(boolean allowed, BigDecimal currentBalance, BigDecimal minimumRequired) {}
+    public record CreateRideFeeRequest(String driverId, String rideId) {}
+    public record CommissionRequest(String driverId, String courseId, BigDecimal montantCourse) {}
+    public record PriceQuoteRequest(BigDecimal distanceKm) {}
+    public record PriceQuoteResponse(BigDecimal distanceKm, BigDecimal pricePerKm, BigDecimal prixTotal, String devise) {}
 
     public List<OffreTrajet> lister()                    { return repo.findAll(); }
     public List<OffreTrajet> actives()                   { return repo.findByStatut(StatutOffre.OUVERTE); }
-    public List<OffreTrajet> parChauffeur(Long idChauf)  { return repo.findByIdChauffeur(idChauf); }
+    public List<OffreTrajet> parChauffeur(String idChauf)  { return repo.findByIdChauffeur(idChauf); }
 
     public OffreTrajet trouver(Long id) {
         return repo.findById(id).orElseThrow(() ->
@@ -68,8 +146,14 @@ public class OffreTrajetService {
         o.setDestination(data.getDestination());
         o.setPointRencontre(data.getPointRencontre());
         o.setHoraireDepart(data.getHoraireDepart());
+        // Prix recalculé par payment selon la nouvelle distance ; placesInitiales suit le delta.
+        o.setPlacesInitiales(o.getPlacesInitiales() + (data.getPlacesDisponibles() - o.getPlacesDisponibles()));
         o.setPlacesDisponibles(data.getPlacesDisponibles());
-        o.setPrixParPlace(data.getPrixParPlace());
+        BigDecimal distance = distanceKm(o);
+        BigDecimal prixTotal = calculerPrix(distance).prixTotal();
+        o.setDistanceKm(distance);
+        o.setPrixTotal(prixTotal);
+        o.setPrixParPlace(prixTotal.divide(BigDecimal.valueOf(o.getPlacesInitiales()), 0, java.math.RoundingMode.CEILING));
         o.setReservationInstantanee(data.isReservationInstantanee());
         o.setPreferences(data.getPreferences());
         o.setDescription(data.getDescription());
@@ -92,10 +176,22 @@ public class OffreTrajetService {
 
     @Transactional
     public OffreTrajet changerStatut(Long id, StatutOffre nouveau) {
+        return changerStatut(id, nouveau, null);
+    }
+
+    @Transactional
+    public OffreTrajet changerStatut(Long id, StatutOffre nouveau, BigDecimal montantCourse) {
         OffreTrajet o = trouver(id);
         if (!transitionValide(o.getStatut(), nouveau))
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Transition interdite : " + o.getStatut() + " -> " + nouveau);
+        if (nouveau == StatutOffre.TERMINEE) {
+            // Commission sur le prix total du trajet (somme payée par tous les passagers) ;
+            // par défaut prixTotal stocké. Échec (402) = l'offre reste EN_COURS.
+            BigDecimal montant = montantCourse != null ? montantCourse : o.getPrixTotal();
+            if (montant != null && montant.signum() > 0)
+                preleverCommission(o.getIdChauffeur(), String.valueOf(id), montant);
+        }
         o.setStatut(nouveau);
         return repo.save(o);
     }
