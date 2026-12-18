@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, NgModel, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -12,6 +12,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { TrajetService, OffreTrajet } from './trajet.service';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 
 @Component({
   selector: 'app-trajet-page',
@@ -21,7 +22,7 @@ import { TrajetService, OffreTrajet } from './trajet.service';
     ReactiveFormsModule,
     DatePipe,
     MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatIconModule,
+    MatButtonModule, MatIconModule,FormsModule,DecimalPipe,MatProgressSpinner
   ],
 })
 export class TrajetPage implements OnInit {

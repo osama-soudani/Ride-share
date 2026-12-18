@@ -10,8 +10,8 @@ import java.time.LocalDateTime;
 @Schema(description = "Données pour publier ou modifier une offre de trajet")
 public record OffreTrajetRequest(
 
-        @Schema(description = "Identifiant du chauffeur (user-service)", example = "1")
-        @NotNull Long idChauffeur,
+        @Schema(description = "Id numérique simple du chauffeur connecté", example = "1")
+        @NotBlank String idChauffeur,
 
         @Schema(description = "Identifiant du véhicule (user-service), facultatif", example = "3")
         Long idVehicule,
@@ -29,7 +29,7 @@ public record OffreTrajetRequest(
         @Schema(description = "Nombre de places proposées (1 à 8)", example = "2")
         @Min(1) @Max(8) int placesDisponibles,
 
-        @Schema(description = "Prix par passager, en TND", example = "14.0")
+        @Schema(description = "Ignoré : le prix est calculé automatiquement par payment-service selon la distance (prixTotal en RC)", example = "14.0")
         @NotNull @DecimalMin(value = "0.0", inclusive = false) @DecimalMax("1000.0")
         @Digits(integer = 4, fraction = 2) BigDecimal prixParPlace,
 

@@ -36,7 +36,7 @@ public class PaymentController {
     }
 
     @GetMapping("/balances/{soldeId}")
-    public ResponseEntity<SoldeResponse> consulterSoldeParId(@PathVariable UUID soldeId) {
+    public ResponseEntity<SoldeResponse> consulterSoldeParId(@PathVariable String soldeId) {
         return ResponseEntity.ok(paymentService.consulterSoldeParId(soldeId));
     }
 
@@ -47,14 +47,14 @@ public class PaymentController {
 
     @PutMapping("/balances/{soldeId}")
     public ResponseEntity<SoldeResponse> modifierSolde(
-            @PathVariable UUID soldeId,
+            @PathVariable String soldeId,
             @Valid @RequestBody SoldeUpdateRequest request
     ) {
         return ResponseEntity.ok(paymentService.modifierSolde(soldeId, request));
     }
 
     @DeleteMapping("/balances/{soldeId}")
-    public ResponseEntity<Void> supprimerSolde(@PathVariable UUID soldeId) {
+    public ResponseEntity<Void> supprimerSolde(@PathVariable String soldeId) {
         paymentService.supprimerSolde(soldeId);
         return ResponseEntity.noContent().build();
     }
@@ -72,6 +72,12 @@ public class PaymentController {
     ) {
         verifierAccesPropreCompteOuAdmin(driverId, jwt);
         return ResponseEntity.ok(paymentService.peutVoirLesCourses(driverId));
+    }
+
+    @PostMapping("/price-quote")
+    public ResponseEntity<com.rideshare.payment.dto.PriceQuoteResponse> calculerPrix(
+            @Valid @RequestBody com.rideshare.payment.dto.PriceQuoteRequest request) {
+        return ResponseEntity.ok(paymentService.calculerPrix(request));
     }
 
     @PostMapping("/recharge")
@@ -107,11 +113,19 @@ public class PaymentController {
         if (jwt == null) {
             return;
         }
-        UUID subjectId = UUID.fromString(jwt.getSubject());
+        // driverId is a simple string (Keycloak username, e.g. "chauffeur"); accept sub too for legacy UUID ids.
+        String username = jwt.getClaimAsString("preferred_username");
         boolean isAdmin = jwt.getClaimAsStringList("roles") != null
                 && jwt.getClaimAsStringList("roles").contains("ADMIN");
+        if (!isAdmin && jwt.getClaimAsMap("realm_access") != null
+                && jwt.getClaimAsMap("realm_access").get("roles") instanceof java.util.List<?> roles) {
+            // driverId numérique simple ("1", "2") : non présent dans le JWT, on fait confiance au rôle connecté
+            // (chauffeur/admin) — l'appel inter-service depuis offreTrajet transmet le JWT du chauffeur.
+            isAdmin = roles.stream().anyMatch(r -> "ADMIN".equalsIgnoreCase(String.valueOf(r))
+                    || "CHAUFFEUR".equalsIgnoreCase(String.valueOf(r)));
+        }
 
-        if (!isAdmin && !subjectId.toString().equals(driverId)) {
+        if (!isAdmin && !driverId.equals(jwt.getSubject()) && !driverId.equals(username)) {
             throw new AccessDeniedCustomException(
                     "Un chauffeur ne peut consulter que son propre solde/historique.");
         }

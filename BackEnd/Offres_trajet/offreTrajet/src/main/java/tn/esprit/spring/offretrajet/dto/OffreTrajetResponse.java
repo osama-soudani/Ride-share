@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Schema(description = "Offre de trajet")
 public record OffreTrajetResponse(
         Long id,
-        Long idChauffeur,
+        String idChauffeur,
         Long idVehicule,
         GeoPointDto origine,
         GeoPointDto destination,
@@ -17,6 +17,9 @@ public record OffreTrajetResponse(
         LocalDateTime horaireDepart,
         int placesDisponibles,
         BigDecimal prixParPlace,
+        BigDecimal distanceKm,
+        BigDecimal prixTotal,
+        int placesInitiales,
         boolean reservationInstantanee,
         PreferencesDto preferences,
         String description,

@@ -36,7 +36,7 @@ class PaymentServiceImplTest {
 
     private PaymentServiceImpl paymentService;
 
-    private final UUID driverId = UUID.randomUUID();
+    private final String driverId = "chauffeur";
 
     @BeforeEach
     void setUp() {
@@ -45,6 +45,10 @@ class PaymentServiceImplTest {
         // Taux de commission fixé à 10% pour les tests (équivaut à la valeur
         // injectée depuis application.properties en conditions réelles).
         ReflectionTestUtils.setField(paymentService, "commissionRate", new BigDecimal("0.10"));
+        ReflectionTestUtils.setField(paymentService, "rideCreateFee", new BigDecimal("50"));
+        ReflectionTestUtils.setField(paymentService, "minBalanceToSeeRides", new BigDecimal("100"));
+        ReflectionTestUtils.setField(paymentService, "minRechargeAmount", BigDecimal.ZERO);
+        ReflectionTestUtils.setField(paymentService, "pricePerKm", new BigDecimal("8"));
     }
 
     @Test
@@ -60,7 +64,7 @@ class PaymentServiceImplTest {
         when(soldeRepository.save(any(SoldeChauffeur.class))).thenAnswer(inv -> inv.getArgument(0));
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        CommissionRequest request = new CommissionRequest(driverId, UUID.randomUUID(), new BigDecimal("20.00"));
+        CommissionRequest request = new CommissionRequest(driverId, "course-1", new BigDecimal("20.00"));
 
         TransactionResponse response = paymentService.preleverCommission(request);
 
@@ -84,7 +88,7 @@ class PaymentServiceImplTest {
 
         when(soldeRepository.findByIdChauffeurForUpdate(driverId)).thenReturn(Optional.of(solde));
 
-        CommissionRequest request = new CommissionRequest(driverId, UUID.randomUUID(), new BigDecimal("50.00"));
+        CommissionRequest request = new CommissionRequest(driverId, "course-1", new BigDecimal("50.00"));
 
         assertThatThrownBy(() -> paymentService.preleverCommission(request))
                 .isInstanceOf(InsufficientBalanceException.class);
@@ -121,9 +125,19 @@ class PaymentServiceImplTest {
         when(soldeRepository.findByIdChauffeurForUpdate(driverId)).thenReturn(Optional.empty());
         when(soldeRepository.save(any(SoldeChauffeur.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        CommissionRequest request = new CommissionRequest(driverId, UUID.randomUUID(), new BigDecimal("10.00"));
+        CommissionRequest request = new CommissionRequest(driverId, "course-1", new BigDecimal("10.00"));
 
         assertThatThrownBy(() -> paymentService.preleverCommission(request))
                 .isInstanceOf(InsufficientBalanceException.class);
+    }
+
+    @Test
+    void calculerPrix_doitCalculerSelonLaDistance() {
+        var response = paymentService.calculerPrix(
+                new com.rideshare.payment.dto.PriceQuoteRequest(new BigDecimal("167")));
+
+        // 167 km x 8 RC/km = 1336 RC
+        assertThat(response.prixTotal()).isEqualByComparingTo("1336");
+        assertThat(response.devise()).isEqualTo("RC");
     }
 }

@@ -1,6 +1,8 @@
 package com.rideshare.payment.service;
 
 import com.rideshare.payment.dto.CanSeeRidesResponse;
+import com.rideshare.payment.dto.PriceQuoteRequest;
+import com.rideshare.payment.dto.PriceQuoteResponse;
 import com.rideshare.payment.dto.CommissionRequest;
 import com.rideshare.payment.dto.CreateRideRequest;
 import com.rideshare.payment.dto.RechargeRequest;
@@ -22,6 +24,8 @@ public interface PaymentService {
     TransactionResponse preleverFraisCreationRide(CreateRideRequest request);
 
     CanSeeRidesResponse peutVoirLesCourses(String driverId);
+
+    PriceQuoteResponse calculerPrix(PriceQuoteRequest request);
 
     Page<TransactionResponse> historique(String driverId, Pageable pageable);
 

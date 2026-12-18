@@ -19,7 +19,7 @@ public class OffreTrajet {
     private Long id;
 
     @NotNull
-    private Long idChauffeur;     // référence logique vers le Profil (user-service)
+    private String idChauffeur;   // simple numeric id of the chauffeur (e.g. "1"), used as payment driverId
 
     private Long idVehicule;      // référence logique vers le véhicule (user-service), facultatif
 
@@ -59,9 +59,21 @@ public class OffreTrajet {
     @Min(0)
     private int placesDisponibles;
 
+    /** Prix indicatif par place à la publication = prixTotal / places initiales (RC, arrondi supérieur). */
     @NotNull
-    @Column(precision = 8, scale = 2)
+    @Column(precision = 12, scale = 2)
     private BigDecimal prixParPlace;
+
+    /** Distance origine→destination calculée à la création (km). */
+    @Column(precision = 8, scale = 2)
+    private BigDecimal distanceKm;
+
+    /** Prix total du trajet en RideCoins, calculé par payment-service selon la distance. */
+    @Column(precision = 12, scale = 2)
+    private BigDecimal prixTotal;
+
+    /** Nombre de places à la création ; passagers effectifs = placesInitiales − placesDisponibles. */
+    private int placesInitiales;
 
     private boolean reservationInstantanee;
 
