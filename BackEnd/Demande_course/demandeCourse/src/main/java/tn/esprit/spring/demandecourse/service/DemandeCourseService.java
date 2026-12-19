@@ -3,6 +3,7 @@ package tn.esprit.spring.demandecourse.service;
 import tn.esprit.spring.demandecourse.dto.DemandeCourseRequest;
 import tn.esprit.spring.demandecourse.exception.InvalidStateException;
 import tn.esprit.spring.demandecourse.exception.ResourceNotFoundException;
+import tn.esprit.spring.demandecourse.messaging.RideEventPublisher;
 import tn.esprit.spring.demandecourse.model.DemandeCourse;
 import tn.esprit.spring.demandecourse.model.StatutDemande;
 import tn.esprit.spring.demandecourse.repository.DemandeCourseRepository;
@@ -15,9 +16,12 @@ import java.util.List;
 public class DemandeCourseService {
 
     private final DemandeCourseRepository repository;
+    private final RideEventPublisher eventPublisher;
 
-    public DemandeCourseService(DemandeCourseRepository repository) {
-        this.repository = repository;
+    public DemandeCourseService(DemandeCourseRepository repository,
+                                RideEventPublisher eventPublisher) {
+        this.repository      = repository;
+        this.eventPublisher  = eventPublisher;
     }
 
     // ---------- CREATE ----------
@@ -69,13 +73,45 @@ public class DemandeCourseService {
     }
 
     public DemandeCourse changerStatut(String id, StatutDemande nouveau) {
+        return changerStatut(id, nouveau, null, null);
+    }
+
+    /**
+     * Change statut avec optionnellement l'ID du chauffeur (requis pour publier RIDE_MATCHED).
+     */
+    public DemandeCourse changerStatut(String id, StatutDemande nouveau,
+                                       Long driverId, Long passengerId) {
         DemandeCourse d = trouver(id);
         if (!d.getStatut().peutPasserA(nouveau)) {
             throw new InvalidStateException("Transition interdite : " + d.getStatut() + " -> " + nouveau);
         }
+
+        // Store driver/passenger IDs if provided
+        if (driverId  != null) d.setIdChauffeur(driverId);
+        if (passengerId != null) d.setIdPassager(String.valueOf(passengerId));
+
         d.setStatut(nouveau);
-        // TODO (asynchrone) : si nouveau == ANNULEE, publier RideRequestCancelled vers matching-service
-        return repository.save(d);
+        DemandeCourse saved = repository.save(d);
+
+        // Publish async event to chat-service via RabbitMQ
+        Long driver    = d.getIdChauffeur();
+        Long passenger = parsePassengerId(d.getIdPassager());
+
+        if (driver != null && passenger != null) {
+            switch (nouveau) {
+                case ASSOCIEE -> eventPublisher.publishRideMatched(id, driver, passenger);
+                case ANNULEE  -> eventPublisher.publishRideCancelled(id, driver, passenger);
+                case TERMINEE -> eventPublisher.publishRideCompleted(id, driver, passenger);
+                default -> { /* EN_ATTENTE, EN_COURS — no chat event */ }
+            }
+        }
+
+        return saved;
+    }
+
+    private Long parsePassengerId(String idPassager) {
+        if (idPassager == null) return null;
+        try { return Long.parseLong(idPassager); } catch (NumberFormatException e) { return null; }
     }
 
     public DemandeCourse annuler(String id) {

@@ -1,128 +1,168 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, FormsModule, NgModel, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { TrajetService, OffreTrajet } from './trajet.service';
-import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
+import { OffreTrajet, OffreTrajetRequest, StatutOffre } from './models/offre-trajet.model';
+import { OffreTrajetService } from './services/offre-trajet.service';
+import { BookSeatDialog } from './dialogs/book-seat-dialog';
 
 @Component({
-  selector: 'app-trajet-page',
   templateUrl: './trajet-page.html',
   styleUrl: './trajet-page.css',
+  selector: 'app-trajet-page',
   imports: [
-    ReactiveFormsModule,
-    DatePipe,
-    MatCardModule, MatTableModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatIconModule,FormsModule,DecimalPipe,MatProgressSpinner
+    DatePipe, DecimalPipe, ReactiveFormsModule,
+    MatCardModule, MatButtonModule, MatIconModule, MatTableModule,
+    MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule,
+    MatProgressSpinnerModule, MatDialogModule, MatTooltipModule,
   ],
 })
 export class TrajetPage implements OnInit {
-  private trajet = inject(TrajetService);
-  private snack = inject(MatSnackBar);
-  private router = inject(Router);
-  private fb = inject(FormBuilder);
+  private service = inject(OffreTrajetService);
+  private dialog  = inject(MatDialog);
+  private snack   = inject(MatSnackBar);
+  private fb      = inject(FormBuilder);
+  private router  = inject(Router);
 
-  offres = signal<OffreTrajet[]>([]);
-  peutVoir = signal<{ allowed: boolean; currentBalance: number; minimumRequired: number } | null>(null);
-  erreur = signal('');
-  chargement = signal(false);
+  offres   = signal<OffreTrajet[]>([]);
+  loading  = signal(false);
+  creating = signal(false);
+  showForm = signal(false);
+  error    = signal('');
 
-  driverId = '';
-  columns = ['id', 'villeDepart', 'villeDestination', 'prix', 'statut', 'dateExp', 'actions'];
+  columns = ['trajet', 'horaire', 'places', 'prix', 'statut', 'actions'];
 
-  ngOnInit(): void {
-    const saved = localStorage.getItem('trajet_driver_id');
-    if (saved) {
-      this.driverId = saved;
-      this.verifierPeutVoir();
-      this.chargerOffres();
-    }
-  }
+  createForm = this.fb.nonNullable.group({
+    idChauffeur:          ['', Validators.required],
+    origineAdresse:       [''],
+    origineVille:         ['', Validators.required],
+    origineLatitude:      [36.8, Validators.required],
+    origineLongitude:     [10.1, Validators.required],
+    destAdresse:          [''],
+    destVille:            ['', Validators.required],
+    destLatitude:         [35.8, Validators.required],
+    destLongitude:        [10.6, Validators.required],
+    horaireDepart:        ['', Validators.required],
+    placesDisponibles:    [2, [Validators.required, Validators.min(1), Validators.max(8)]],
+    prixParPlace:         [15.0, [Validators.required, Validators.min(0.01)]],
+    reservationInstantanee: [false],
+    description:          [''],
+  });
 
-  setDriverId(id: string): void {
-    this.driverId = id.trim();
-    localStorage.setItem('trajet_driver_id', this.driverId);
-    this.verifierPeutVoir();
-    this.chargerOffres();
-  }
+  ngOnInit(): void { this.load(); }
 
-  verifierPeutVoir(): void {
-    if (!this.driverId) return;
-    this.chargement.set(true);
-    this.trajet.peutVoirLesCourses(this.driverId).subscribe({
-      next: (r) => { this.peutVoir.set(r); this.erreur.set(''); this.chargement.set(false); },
-      error: (e) => { this.erreur.set(apiErrorMessage(e)); this.chargement.set(false); },
+  load(): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.service.lister().subscribe({
+      next: (data) => { this.offres.set(data); this.loading.set(false); },
+      error: (e)   => { this.error.set(apiErrorMessage(e)); this.loading.set(false); },
     });
   }
 
-  chargerOffres(): void {
-    if (!this.driverId) return;
-    this.chargement.set(true);
-    this.trajet.listerOffres(this.driverId).subscribe({
-      next: (data) => { this.offres.set(data); this.erreur.set(''); this.chargement.set(false); },
-      error: (e) => { this.erreur.set(apiErrorMessage(e)); this.chargement.set(false); },
-    });
-  }
+  toggleForm(): void { this.showForm.set(!this.showForm()); }
 
-  goToPayment(): void {
-    void this.router.navigate(['/payment']);
-  }
+  submit(): void {
+    if (this.createForm.invalid) return;
+    this.creating.set(true);
+    const v = this.createForm.getRawValue();
 
-  creerOffre(): void {
-    if (!this.driverId) { this.erreur.set('Driver ID requis.'); return; }
-    if (!this.peutVoir()?.allowed) { this.erreur.set('Solde insuffisant pour publier une offre.'); return; }
+    // Convert datetime-local string to ISO LocalDateTime (remove seconds if needed)
+    const horaire = v.horaireDepart.length === 16
+      ? v.horaireDepart + ':00'
+      : v.horaireDepart;
 
-    const villeDepart = prompt('Ville de départ :', 'Tunis');
-    if (!villeDepart) return;
-    const villeDestination = prompt('Ville de destination :', 'Sfax');
-    if (!villeDestination) return;
-    const prixAttendu = parseFloat(prompt('Prix attendu (TND) :', '10') || '0');
-    if (!prixAttendu || prixAttendu <= 0) return;
-
-    const prixAttenduRC = prixAttendu * 100; // TND -> RC
-
-    this.trajet.creerOffre({
-      driverId: this.driverId,
-      villeDepart,
-      villeDestination,
-      prixAttendu: prixAttenduRC,
-      dateExpiration: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    }).subscribe({
-      next: () => {
-        this.snack.open('Offre publiée — 50 RC prélevés', undefined, { duration: 2500 });
-        this.chargerOffres();
-        this.verifierPeutVoir();
+    const req: OffreTrajetRequest = {
+      idChauffeur: v.idChauffeur,
+      origine: {
+        latitude: v.origineLatitude,
+        longitude: v.origineLongitude,
+        adresse: v.origineAdresse || undefined,
+        ville: v.origineVille,
       },
-      error: (e) => this.erreur.set(apiErrorMessage(e)),
-    });
-  }
-
-  terminerRide(offre: OffreTrajet): void {
-    const courseId = prompt(`ID de la course pour l'offre #${offre.id}:`);
-    if (!courseId) return;
-    const montantGagneTND = parseFloat(prompt(`Montant gagné (TND) pour l'offre #${offre.id}:`) || '0');
-    if (!montantGagneTND || montantGagneTND <= 0) return;
-
-    this.trajet.terminerRide({
-      driverId: this.driverId,
-      courseId: courseId.trim(),
-      montantGagne: montantGagneTND * 100, // TND -> RC
-    }).subscribe({
-      next: () => {
-        this.snack.open('Ride terminé — commission (10%) prélevée', undefined, { duration: 2500 });
-        this.chargerOffres();
-        this.verifierPeutVoir();
+      destination: {
+        latitude: v.destLatitude,
+        longitude: v.destLongitude,
+        adresse: v.destAdresse || undefined,
+        ville: v.destVille,
       },
-      error: (e) => this.erreur.set(apiErrorMessage(e)),
+      horaireDepart: horaire,
+      placesDisponibles: v.placesDisponibles,
+      prixParPlace: v.prixParPlace,
+      reservationInstantanee: v.reservationInstantanee,
+      preferences: {
+        climatisation: false,
+        fumeurAutorise: false,
+        animauxAutorises: false,
+        preferenceGenre: 'TOUS',
+      },
+      description: v.description || undefined,
+    };
+
+    this.service.creer(req).subscribe({
+      next: () => {
+        this.snack.open('✅ Offre créée !', undefined, { duration: 3000 });
+        this.creating.set(false);
+        this.showForm.set(false);
+        this.createForm.reset({
+          origineLatitude: 36.8, origineLongitude: 10.1,
+          destLatitude: 35.8, destLongitude: 10.6,
+          placesDisponibles: 2, prixParPlace: 15.0,
+        });
+        this.load();
+      },
+      error: (e) => { this.error.set(apiErrorMessage(e)); this.creating.set(false); },
     });
   }
+
+  reserver(offre: OffreTrajet): void {
+    this.dialog.open(BookSeatDialog, {
+      data: { offre },
+      width: '400px',
+    }).afterClosed().subscribe((result) => {
+      if (!result) return;
+      this.service.reserverPlaces(offre.id, {
+        nombre: result.nombre,
+        passengerId: result.passengerId,
+      }).subscribe({
+        next: () => {
+          this.snack.open(
+            `🚗 Place réservée ! Conversation créée automatiquement dans Messages.`,
+            'Voir',
+            { duration: 5000 }
+          ).onAction().subscribe(() => this.router.navigate(['/chat']));
+          this.load();
+        },
+        error: (e) => this.snack.open(apiErrorMessage(e), 'OK', { duration: 4000 }),
+      });
+    });
+  }
+
+  supprimer(offre: OffreTrajet): void {
+    this.dialog.open(ConfirmDialog, {
+      data: { title: 'Supprimer l\'offre', message: `Supprimer l'offre #${offre.id} ?`, confirmLabel: 'Supprimer' },
+    }).afterClosed().subscribe((ok) => {
+      if (!ok) return;
+      this.service.supprimer(offre.id).subscribe({
+        next: () => { this.snack.open('Offre supprimée', undefined, { duration: 2500 }); this.load(); },
+        error: (e) => this.snack.open(apiErrorMessage(e), 'OK', { duration: 4000 }),
+      });
+    });
+  }
+
+  statutClass(s: StatutOffre): string { return s; }
 }

@@ -36,3 +36,9 @@ export interface UnreadCount {
   conversationId: number;
   unreadCount: number;
 }
+
+/** Payload for editing an existing message. */
+export interface MessageUpdateRequest {
+  requesterId: number;
+  content: string;
+}

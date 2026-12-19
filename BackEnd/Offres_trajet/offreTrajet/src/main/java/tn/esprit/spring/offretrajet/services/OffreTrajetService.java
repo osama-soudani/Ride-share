@@ -2,6 +2,7 @@ package tn.esprit.spring.offretrajet.services;
 
 import org.springframework.beans.factory.annotation.Value;
 import tn.esprit.spring.offretrajet.dto.PrixSuggereResponse;
+import tn.esprit.spring.offretrajet.messaging.RideEventPublisher;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class OffreTrajetService {
 
     private final OffreTrajetRepository repo;
     private final RestTemplate restTemplate;
+    private final RideEventPublisher eventPublisher;
 
     @Value("${payment.service.url:http://localhost:8085}")
     private String paymentServiceUrl;
@@ -165,13 +167,26 @@ public class OffreTrajetService {
     }
 
     @Transactional
-    public OffreTrajet reduirePlaces(Long id, int nombre) {
+    public OffreTrajet reduirePlaces(Long id, int nombre, Long passengerId) {
         OffreTrajet o = trouver(id);
         if (o.getStatut() != StatutOffre.OUVERTE || o.getPlacesDisponibles() < nombre)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Pas assez de places disponibles");
         o.setPlacesDisponibles(o.getPlacesDisponibles() - nombre);
         if (o.getPlacesDisponibles() == 0) o.setStatut(StatutOffre.COMPLETE);
-        return repo.save(o);
+        OffreTrajet saved = repo.save(o);
+
+        // A passenger just booked a seat — create their conversation with the driver
+        if (passengerId != null) {
+            eventPublisher.publishTrajetEnCours(id, o.getIdChauffeur(), passengerId);
+        }
+
+        return saved;
+    }
+
+    // Keep backward-compatible overload
+    @Transactional
+    public OffreTrajet reduirePlaces(Long id, int nombre) {
+        return reduirePlaces(id, nombre, null);
     }
 
     @Transactional
@@ -181,19 +196,38 @@ public class OffreTrajetService {
 
     @Transactional
     public OffreTrajet changerStatut(Long id, StatutOffre nouveau, BigDecimal montantCourse) {
+        return changerStatutAvecPassager(id, nouveau, montantCourse, null);
+    }
+
+    /**
+     * Change statut with optional passengerId — when a passenger joins the trajet,
+     * pass their ID so chat-service can create the conversation via RabbitMQ.
+     */
+    @Transactional
+    public OffreTrajet changerStatutAvecPassager(Long id, StatutOffre nouveau,
+                                                  BigDecimal montantCourse, Long passengerId) {
         OffreTrajet o = trouver(id);
         if (!transitionValide(o.getStatut(), nouveau))
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Transition interdite : " + o.getStatut() + " -> " + nouveau);
+
         if (nouveau == StatutOffre.TERMINEE) {
-            // Commission sur le prix total du trajet (somme payée par tous les passagers) ;
-            // par défaut prixTotal stocké. Échec (402) = l'offre reste EN_COURS.
             BigDecimal montant = montantCourse != null ? montantCourse : o.getPrixTotal();
             if (montant != null && montant.signum() > 0)
                 preleverCommission(o.getIdChauffeur(), String.valueOf(id), montant);
         }
+
         o.setStatut(nouveau);
-        return repo.save(o);
+        OffreTrajet saved = repo.save(o);
+
+        // Publish ANNULEE/TERMINEE system messages to all existing conversations for this trajet
+        switch (nouveau) {
+            case ANNULEE  -> eventPublisher.publishTrajetAnnule(id, o.getIdChauffeur(), null);
+            case TERMINEE -> eventPublisher.publishTrajetTermine(id, o.getIdChauffeur(), null);
+            default -> { /* EN_COURS, OUVERTE, COMPLETE — handled at booking time */ }
+        }
+
+        return saved;
     }
 
     private boolean transitionValide(StatutOffre actuel, StatutOffre nouveau) {

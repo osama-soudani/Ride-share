@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -11,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { ConfirmDialog } from '../../../../shared/confirm-dialog/confirm-dialog';
 import { ChatService } from '../../services/chat.service';
 import { Conversation } from '../../models/chat.model';
 
@@ -21,13 +23,14 @@ import { Conversation } from '../../models/chat.model';
   imports: [
     DatePipe, FormsModule, ReactiveFormsModule,
     MatCardModule, MatTableModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
+    MatDialogModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule,
   ],
 })
 export class ConversationListPage implements OnInit {
   private chatService = inject(ChatService);
   private router      = inject(Router);
   private snack       = inject(MatSnackBar);
+  private dialog      = inject(MatDialog);
   private fb          = inject(FormBuilder);
 
   conversations = signal<Conversation[]>([]);
@@ -35,12 +38,10 @@ export class ConversationListPage implements OnInit {
   error         = signal('');
   creating      = signal(false);
   showForm      = signal(false);
-  /** Demo override for the numeric chat user ID (Keycloak sub is a UUID). */
   myUserId      = 0;
 
   columns = ['id', 'rideId', 'partnerId', 'messages', 'createdAt', 'actions'];
 
-  /** Numeric chat ID: Keycloak sub when numeric, else the demo override. */
   private get myId(): number {
     return this.chatService.myId;
   }
@@ -56,7 +57,6 @@ export class ConversationListPage implements OnInit {
     this.load();
   }
 
-  /** Persist the demo numeric ID and refresh the conversation list. */
   applyMyUserId(): void {
     const n = Number(this.myUserId);
     if (isNaN(n) || n <= 0) {
@@ -73,12 +73,10 @@ export class ConversationListPage implements OnInit {
     this.error.set('');
     const id = this.myId;
 
-    // Try loading as driver first, merge passenger conversations
     this.chatService.getDriverConversations(id).subscribe({
       next: (driverConvs) => {
         this.chatService.getPassengerConversations(id).subscribe({
           next: (passengerConvs) => {
-            // Merge and deduplicate by id
             const all = [...driverConvs, ...passengerConvs];
             const unique = all.filter((c, i, arr) => arr.findIndex(x => x.id === c.id) === i);
             unique.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -92,7 +90,6 @@ export class ConversationListPage implements OnInit {
     });
   }
 
-  /** Returns the other participant's ID for display purposes. */
   partnerId(c: Conversation): number {
     return this.myId === c.driverId ? c.passengerId : c.driverId;
   }
@@ -131,6 +128,27 @@ export class ConversationListPage implements OnInit {
         this.error.set(apiErrorMessage(e));
         this.creating.set(false);
       },
+    });
+  }
+
+  deleteConversation(c: Conversation): void {
+    const ref = this.dialog.open(ConfirmDialog, {
+      data: {
+        title: 'Supprimer la conversation',
+        message: `La conversation #${c.id} et tous ses messages seront supprimés définitivement. Cette action est irréversible.`,
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Annuler',
+      },
+    });
+    ref.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+      this.chatService.deleteConversation(c.id, this.myId).subscribe({
+        next: () => {
+          this.snack.open('Conversation supprimée', undefined, { duration: 2500 });
+          this.load();
+        },
+        error: (e) => this.snack.open(apiErrorMessage(e), 'OK', { duration: 4000 }),
+      });
     });
   }
 }

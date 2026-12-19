@@ -36,15 +36,50 @@
     @for (msg of messages(); track msg.id) {
       <div class="bubble-row" [class.mine]="isMine(msg)" [class.theirs]="!isMine(msg)">
         <div class="bubble" [class.bubble-mine]="isMine(msg)" [class.bubble-theirs]="!isMine(msg)">
-          <p class="bubble-content">{{ msg.content }}</p>
-          <div class="bubble-meta">
-            <span>{{ msg.sentAt | date: 'HH:mm' }}</span>
-            @if (isMine(msg)) {
-              <mat-icon class="read-icon" [matTooltip]="msg.read ? 'Lu' : 'Envoyé'">
-                {{ msg.read ? 'done_all' : 'done' }}
-              </mat-icon>
-            }
-          </div>
+
+          <!-- Normal view -->
+          @if (editingId() !== msg.id) {
+            <p class="bubble-content">{{ msg.content }}</p>
+            <div class="bubble-meta">
+              <span>{{ msg.sentAt | date: 'HH:mm' }}</span>
+              @if (isMine(msg)) {
+                <mat-icon class="read-icon" [matTooltip]="msg.read ? 'Lu' : 'Envoyé'">
+                  {{ msg.read ? 'done_all' : 'done' }}
+                </mat-icon>
+                <!-- Edit / Delete only available once the server has confirmed the message (positive ID) -->
+                @if (msg.id > 0) {
+                  <button mat-icon-button class="msg-action-btn" matTooltip="Modifier" (click)="startEdit(msg)">
+                    <mat-icon class="msg-action-icon">edit</mat-icon>
+                  </button>
+                  <button mat-icon-button class="msg-action-btn delete-btn" matTooltip="Supprimer" (click)="deleteMsg(msg)">
+                    <mat-icon class="msg-action-icon">delete</mat-icon>
+                  </button>
+                }
+              }
+            </div>
+          }
+
+          <!-- Edit inline view -->
+          @if (editingId() === msg.id) {
+            <div class="edit-form">
+              <textarea
+                class="edit-textarea"
+                [(ngModel)]="editContent"
+                rows="2"
+                (keydown.enter)="$event.preventDefault(); saveEdit(msg)"
+                (keydown.escape)="cancelEdit()"
+              ></textarea>
+              <div class="edit-actions">
+                <button mat-flat-button color="primary" (click)="saveEdit(msg)">
+                  <mat-icon>check</mat-icon> Enregistrer
+                </button>
+                <button mat-stroked-button (click)="cancelEdit()">
+                  <mat-icon>close</mat-icon> Annuler
+                </button>
+              </div>
+            </div>
+          }
+
         </div>
       </div>
     }

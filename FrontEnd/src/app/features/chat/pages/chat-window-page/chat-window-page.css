@@ -134,3 +134,50 @@
   max-height: 120px;
   overflow-y: auto;
 }
+
+/* ---- Message edit / delete actions ---- */
+.msg-action-btn {
+  width: 20px !important;
+  height: 20px !important;
+  line-height: 20px !important;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.bubble:hover .msg-action-btn { opacity: 1; }
+.msg-action-icon {
+  font-size: 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+.delete-btn { color: #ff5252 !important; }
+
+/* ---- Inline edit form inside a bubble ---- */
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.edit-textarea {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: .93rem;
+  line-height: 1.4;
+  resize: none;
+  background: rgba(255,255,255,.25);
+  color: inherit;
+  outline: 2px solid rgba(255,255,255,.5);
+  box-sizing: border-box;
+}
+.bubble-theirs .edit-textarea {
+  background: #f0f4f8;
+  color: #10151d;
+  outline: 2px solid #c3cedb;
+}
+.edit-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.edit-actions button { font-size: .82rem; }

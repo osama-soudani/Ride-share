@@ -7,17 +7,18 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   Conversation, ConversationRequest,
-  Message, MessageRequest, UnreadCount,
+  Message, MessageRequest, MessageUpdateRequest, UnreadCount,
 } from '../models/chat.model';
 
 /**
  * ChatService — handles both REST (conversations + messages) and
  * WebSocket/STOMP (real-time delivery).
  *
- * REST and WebSocket base URLs are configured in the environment.
- * WebSocket connects directly to the Chat Service so SockJS
+ * REST base URL is routed through the ApiGateway proxy (/api → :8086).
+ * WebSocket connects directly to the Chat Service on :8083 so SockJS
  * upgrade headers are not stripped by the proxy.
- * When running behind the Gateway, point environment.wsUrl at the Gateway.
+ * When running in production behind the Gateway, change wsBase to '' and
+ * the Gateway WebSocket route (/ws/**) will handle it.
  */
 @Injectable({ providedIn: 'root' })
 export class ChatService implements OnDestroy {
@@ -26,7 +27,7 @@ export class ChatService implements OnDestroy {
 
   private readonly base = `${environment.apiUrl}/api`;
   /** Direct connection to the Chat Service for WebSocket (bypasses Angular proxy). */
-  private readonly wsBase = environment.wsUrl;
+  private readonly wsBase = 'http://localhost:8083';
 
   /**
    * Numeric chat user ID used as senderId / participant filter.
@@ -89,6 +90,26 @@ export class ChatService implements OnDestroy {
 
   getUnreadCount(conversationId: number): Observable<UnreadCount> {
     return this.http.get<UnreadCount>(`${this.base}/messages/conversation/${conversationId}/unread/count`);
+  }
+
+  /** Edit the content of a message (only the sender can). */
+  updateMessage(messageId: number, requesterId: number, content: string): Observable<Message> {
+    const body: MessageUpdateRequest = { requesterId, content };
+    return this.http.put<Message>(`${this.base}/messages/${messageId}/content`, body);
+  }
+
+  /** Delete a message permanently (only the sender can). */
+  deleteMessage(messageId: number, requesterId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/messages/${messageId}`, {
+      params: { requesterId: String(requesterId) },
+    });
+  }
+
+  /** Delete a conversation and all its messages (only participants can). */
+  deleteConversation(conversationId: number, requesterId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/conversations/${conversationId}`, {
+      params: { requesterId: String(requesterId) },
+    });
   }
 
   // ================================================================

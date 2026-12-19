@@ -1,94 +1,171 @@
 <div class="page">
   <div class="page-header">
-    <h1>Offres de trajet</h1>
-    <div class="driver-controls">
-      <mat-form-field appearance="outline" class="driver-id-field">
-        <mat-label>Votre driver ID</mat-label>
-        <input matInput [(ngModel)]="driverId" (change)="setDriverId(driverId)" />
-      </mat-form-field>
-    </div>
+    <h1><mat-icon style="vertical-align:middle;margin-right:8px">directions_car</mat-icon>Offres de trajet</h1>
+    <button mat-flat-button color="primary" (click)="toggleForm()">
+      <mat-icon>{{ showForm() ? 'close' : 'add' }}</mat-icon>
+      {{ showForm() ? 'Annuler' : 'Proposer un trajet' }}
+    </button>
   </div>
 
-  @if (erreur()) { <mat-error class="error-banner">{{ erreur() }}</mat-error> }
+  @if (error()) {
+    <div class="error-banner">{{ error() }}</div>
+  }
 
-  @if (peutVoir() && !peutVoir()!.allowed) {
-    <mat-card appearance="outlined" class="balance-block">
-      <mat-card-content>
-        <mat-icon>error</mat-icon>
-        <strong>Solde insuffisant pour voir les offres</strong>
-        <p>
-          Solde actuel : <strong>{{ peutVoir()!.currentBalance | number:'1.0-0' }} RC</strong><br />
-          Minimum requis : {{ peutVoir()!.minimumRequired }} RC<br />
-          Rechargez votre compte avant de pouvoir consulter ou publier des offres.
-        </p>
-        <button mat-stroked-button color="primary" (click)="goToPayment()"><mat-icon>savings</mat-icon> Aller à Paiements & soldes</button>
-      </mat-card-content>
-    </mat-card>
-  } @else {
-    <div class="filters-bar">
-      <button mat-stroked-button (click)="chargerOffres()" [disabled]="chargement()">
-        <mat-icon>refresh</mat-icon> Rafraîchir
-      </button>
-      <button mat-flat-button color="primary" (click)="creerOffre()" [disabled]="!peutVoir()!.allowed || chargement()">
-        <mat-icon>add_road</mat-icon> Publier une offre (50 RC)
-      </button>
-    </div>
-
-    <mat-card appearance="outlined" class="mt-16">
+  @if (showForm()) {
+    <mat-card appearance="outlined" style="margin-bottom:20px">
       <mat-card-header>
-        <mat-card-title>Mes offres</mat-card-title>
-        <mat-card-subtitle>{{ offres().length }} offre(s)</mat-card-subtitle>
+        <mat-card-title>Créer une offre de trajet</mat-card-title>
+        <mat-card-subtitle>Le prix total sera recalculé automatiquement par le service de paiement</mat-card-subtitle>
       </mat-card-header>
       <mat-card-content>
-        @if (chargement()) {
-          <mat-progress-spinner mode="indeterminate" class="page-spinner" />
-        } @else if (offres().length === 0) {
-          <p class="empty-cell">Aucune offre trouvée.</p>
-        } @else {
-          <table mat-table [dataSource]="offres()" class="full-width">
-            <ng-container matColumnDef="id">
-              <th mat-header-cell *matHeaderCellDef>#</th>
-              <td mat-cell *matCellDef="let o">{{ o.id }}</td>
-            </ng-container>
-            <ng-container matColumnDef="villeDepart">
-              <th mat-header-cell *matHeaderCellDef>Départ</th>
-              <td mat-cell *matCellDef="let o">{{ o.villeDepart }}</td>
-            </ng-container>
-            <ng-container matColumnDef="villeDestination">
-              <th mat-header-cell *matHeaderCellDef>Destination</th>
-              <td mat-cell *matCellDef="let o">{{ o.villeDestination }}</td>
-            </ng-container>
-            <ng-container matColumnDef="prix">
-              <th mat-header-cell *matHeaderCellDef>Prix attendu (RC)</th>
-              <td mat-cell *matCellDef="let o">{{ o.prixAttendu | number:'1.0-0' }}</td>
-            </ng-container>
-            <ng-container matColumnDef="statut">
-              <th mat-header-cell *matHeaderCellDef>Statut</th>
-              <td mat-cell *matCellDef="let o"><span class="badge" [class]="o.statut">{{ o.statut }}</span></td>
-            </ng-container>
-            <ng-container matColumnDef="dateExp">
-              <th mat-header-cell *matHeaderCellDef>Expire le</th>
-              <td mat-cell *matCellDef="let o">{{ o.dateExpiration | date:'dd/MM/yyyy HH:mm' }}</td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef>Actions</th>
-              <td mat-cell *matCellDef="let o">
-                <div class="actions-cell">
-                  @if (o.statut === 'ACTIVE') {
-                    <button mat-stroked-button color="warn" (click)="terminerRide(o)">
-                      <mat-icon>check_circle</mat-icon> Terminer
-                    </button>
-                  } @else {
-                    <button mat-stroked-button disabled>{{ o.statut }}</button>
-                  }
-                </div>
-              </td>
-            </ng-container>
-            <tr mat-header-row *matHeaderRowDef="columns"></tr>
-            <tr mat-row *matRowDef="let row; columns: columns"></tr>
-          </table>
-        }
+        <form [formGroup]="createForm" (ngSubmit)="submit()" class="create-form">
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>ID chauffeur</mat-label>
+            <input matInput formControlName="idChauffeur" placeholder="ex: 10" />
+          </mat-form-field>
+
+          <!-- Départ -->
+          <mat-form-field appearance="outline">
+            <mat-label>Départ — ville *</mat-label>
+            <input matInput formControlName="origineVille" placeholder="ex: Tunis" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Départ — adresse</mat-label>
+            <input matInput formControlName="origineAdresse" placeholder="ex: Tunis Centre" />
+          </mat-form-field>
+          <div class="two-col">
+            <mat-form-field appearance="outline">
+              <mat-label>Latitude départ</mat-label>
+              <input matInput type="number" step="any" formControlName="origineLatitude" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Longitude départ</mat-label>
+              <input matInput type="number" step="any" formControlName="origineLongitude" />
+            </mat-form-field>
+          </div>
+
+          <!-- Destination -->
+          <mat-form-field appearance="outline">
+            <mat-label>Destination — ville *</mat-label>
+            <input matInput formControlName="destVille" placeholder="ex: Sousse" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Destination — adresse</mat-label>
+            <input matInput formControlName="destAdresse" placeholder="ex: Gare de Sousse" />
+          </mat-form-field>
+          <div class="two-col">
+            <mat-form-field appearance="outline">
+              <mat-label>Latitude destination</mat-label>
+              <input matInput type="number" step="any" formControlName="destLatitude" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Longitude destination</mat-label>
+              <input matInput type="number" step="any" formControlName="destLongitude" />
+            </mat-form-field>
+          </div>
+
+          <!-- Date & places -->
+          <mat-form-field appearance="outline">
+            <mat-label>Date et heure de départ *</mat-label>
+            <input matInput type="datetime-local" formControlName="horaireDepart" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Nombre de places (1-8) *</mat-label>
+            <input matInput type="number" formControlName="placesDisponibles" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Prix indicatif par place (RC) *</mat-label>
+            <input matInput type="number" step="0.5" formControlName="prixParPlace" />
+            <mat-hint>Recalculé automatiquement par le service de paiement</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Description (optionnel)</mat-label>
+            <input matInput formControlName="description" placeholder="ex: Départ devant ESPRIT" />
+          </mat-form-field>
+
+          <div class="form-actions full-width">
+            <button mat-flat-button color="primary" type="submit" [disabled]="createForm.invalid || creating()">
+              @if (creating()) { <mat-progress-spinner mode="indeterminate" diameter="18" /> }
+              @else { <mat-icon>check</mat-icon> }
+              Créer l'offre
+            </button>
+          </div>
+        </form>
       </mat-card-content>
     </mat-card>
   }
+
+  <!-- Offers table -->
+  <mat-card appearance="outlined">
+    @if (loading()) {
+      <mat-progress-spinner mode="indeterminate" style="margin:24px auto" />
+    }
+    <table mat-table [dataSource]="offres()" class="full-width">
+
+      <ng-container matColumnDef="trajet">
+        <th mat-header-cell *matHeaderCellDef>Trajet</th>
+        <td mat-cell *matCellDef="let o">
+          <div class="trajet-cell">
+            <span class="origin">{{ o.origine?.ville || o.origine?.adresse }}</span>
+            <mat-icon class="arrow">arrow_forward</mat-icon>
+            <span class="dest">{{ o.destination?.ville || o.destination?.adresse }}</span>
+          </div>
+          <div class="driver-label">Chauffeur #{{ o.idChauffeur }}</div>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="horaire">
+        <th mat-header-cell *matHeaderCellDef>Départ</th>
+        <td mat-cell *matCellDef="let o">{{ o.horaireDepart | date:'dd/MM/yyyy HH:mm' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="places">
+        <th mat-header-cell *matHeaderCellDef>Places</th>
+        <td mat-cell *matCellDef="let o">
+          <span [class.low]="o.placesDisponibles <= 1">{{ o.placesDisponibles }}</span>
+          @if (o.placesInitiales) { <span class="total"> / {{ o.placesInitiales }}</span> }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="prix">
+        <th mat-header-cell *matHeaderCellDef>Prix / place</th>
+        <td mat-cell *matCellDef="let o">
+          {{ o.prixParPlace | number:'1.0-0' }} RC
+          @if (o.distanceKm) { <div class="distance">{{ o.distanceKm | number:'1.0-1' }} km</div> }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="statut">
+        <th mat-header-cell *matHeaderCellDef>Statut</th>
+        <td mat-cell *matCellDef="let o">
+          <span class="badge" [class]="o.statut">{{ o.statut }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
+        <td mat-cell *matCellDef="let o" (click)="$event.stopPropagation()">
+          @if (o.statut === 'OUVERTE') {
+            <button mat-flat-button color="accent" (click)="reserver(o)"
+                    matTooltip="Réserver → crée automatiquement une conversation dans Messages">
+              <mat-icon>event_seat</mat-icon> Réserver
+            </button>
+            <button mat-icon-button color="warn" (click)="supprimer(o)" matTooltip="Supprimer">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell empty-cell" [attr.colspan]="columns.length">
+          Aucune offre. Cliquez sur "Proposer un trajet" pour créer la première.
+        </td>
+      </tr>
+    </table>
+  </mat-card>
 </div>
