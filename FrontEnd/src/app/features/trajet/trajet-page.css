@@ -6,32 +6,22 @@
   gap: 12px;
   padding-top: 8px;
 }
-
-.full-width { grid-column: 1 / -1; }
-
-.form-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
-}
+.full-width  { grid-column: 1 / -1; }
+.two-col     { grid-column: span 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.form-actions { display: flex; justify-content: flex-end; }
 
 @media (max-width: 800px) {
   .create-form { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: 1fr 1fr; }
 }
 
-.trajet-cell {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-}
+.trajet-cell { display: flex; align-items: center; gap: 6px; font-weight: 500; }
 .arrow { font-size: 16px; width: 16px; height: 16px; color: #06c167; }
 .driver-label { font-size: .78rem; color: #8fa1b5; margin-top: 2px; }
 .distance { font-size: .75rem; color: #8fa1b5; }
 .low { color: #ff5252; font-weight: 700; }
 .total { color: #8fa1b5; font-size: .85rem; }
 
-/* Status badges */
 .badge { padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
 .OUVERTE  { background: #e8f5e9; color: #2e7d32; }
 .COMPLETE { background: #fff3e0; color: #e65100; }

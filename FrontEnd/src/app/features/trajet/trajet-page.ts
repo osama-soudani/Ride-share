@@ -3,7 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,7 +27,7 @@ import { BookSeatDialog } from './dialogs/book-seat-dialog';
   imports: [
     DatePipe, DecimalPipe, ReactiveFormsModule,
     MatCardModule, MatButtonModule, MatIconModule, MatTableModule,
-    MatFormFieldModule, MatInputModule, MatSelectModule, MatChipsModule,
+    MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule,
     MatProgressSpinnerModule, MatDialogModule, MatTooltipModule,
   ],
 })
@@ -38,27 +38,27 @@ export class TrajetPage implements OnInit {
   private fb      = inject(FormBuilder);
   private router  = inject(Router);
 
-  offres    = signal<OffreTrajet[]>([]);
-  loading   = signal(false);
-  creating  = signal(false);
-  showForm  = signal(false);
-  error     = signal('');
+  offres   = signal<OffreTrajet[]>([]);
+  loading  = signal(false);
+  creating = signal(false);
+  showForm = signal(false);
+  error    = signal('');
 
   columns = ['trajet', 'horaire', 'places', 'prix', 'statut', 'actions'];
 
-  /** Demo user ID — same concept as chat page */
-  myId = 0;
-
   createForm = this.fb.nonNullable.group({
     idChauffeur:          ['', Validators.required],
-    origineAdresse:       ['', Validators.required],
-    origineLatitude:      [36.8, [Validators.required]],
-    origineLongitude:     [10.1, [Validators.required]],
-    destAdresse:          ['', Validators.required],
-    destLatitude:         [36.9, [Validators.required]],
-    destLongitude:        [10.2, [Validators.required]],
+    origineAdresse:       [''],
+    origineVille:         ['', Validators.required],
+    origineLatitude:      [36.8, Validators.required],
+    origineLongitude:     [10.1, Validators.required],
+    destAdresse:          [''],
+    destVille:            ['', Validators.required],
+    destLatitude:         [35.8, Validators.required],
+    destLongitude:        [10.6, Validators.required],
     horaireDepart:        ['', Validators.required],
-    placesDisponibles:    [1,  [Validators.required, Validators.min(1)]],
+    placesDisponibles:    [2, [Validators.required, Validators.min(1), Validators.max(8)]],
+    prixParPlace:         [15.0, [Validators.required, Validators.min(0.01)]],
     reservationInstantanee: [false],
     description:          [''],
   });
@@ -80,28 +80,55 @@ export class TrajetPage implements OnInit {
     if (this.createForm.invalid) return;
     this.creating.set(true);
     const v = this.createForm.getRawValue();
+
+    // Convert datetime-local string to ISO LocalDateTime (remove seconds if needed)
+    const horaire = v.horaireDepart.length === 16
+      ? v.horaireDepart + ':00'
+      : v.horaireDepart;
+
     const req: OffreTrajetRequest = {
       idChauffeur: v.idChauffeur,
-      origine:     { latitude: v.origineLatitude, longitude: v.origineLongitude, adresse: v.origineAdresse },
-      destination: { latitude: v.destLatitude,    longitude: v.destLongitude,    adresse: v.destAdresse },
-      horaireDepart: v.horaireDepart,
+      origine: {
+        latitude: v.origineLatitude,
+        longitude: v.origineLongitude,
+        adresse: v.origineAdresse || undefined,
+        ville: v.origineVille,
+      },
+      destination: {
+        latitude: v.destLatitude,
+        longitude: v.destLongitude,
+        adresse: v.destAdresse || undefined,
+        ville: v.destVille,
+      },
+      horaireDepart: horaire,
       placesDisponibles: v.placesDisponibles,
+      prixParPlace: v.prixParPlace,
       reservationInstantanee: v.reservationInstantanee,
+      preferences: {
+        climatisation: false,
+        fumeurAutorise: false,
+        animauxAutorises: false,
+        preferenceGenre: 'TOUS',
+      },
       description: v.description || undefined,
     };
+
     this.service.creer(req).subscribe({
       next: () => {
         this.snack.open('✅ Offre créée !', undefined, { duration: 3000 });
         this.creating.set(false);
         this.showForm.set(false);
-        this.createForm.reset({ origineLatitude: 36.8, origineLongitude: 10.1, destLatitude: 36.9, destLongitude: 10.2, placesDisponibles: 1 });
+        this.createForm.reset({
+          origineLatitude: 36.8, origineLongitude: 10.1,
+          destLatitude: 35.8, destLongitude: 10.6,
+          placesDisponibles: 2, prixParPlace: 15.0,
+        });
         this.load();
       },
       error: (e) => { this.error.set(apiErrorMessage(e)); this.creating.set(false); },
     });
   }
 
-  /** Passenger books a seat → triggers RabbitMQ → conversation created automatically */
   reserver(offre: OffreTrajet): void {
     this.dialog.open(BookSeatDialog, {
       data: { offre },
@@ -137,7 +164,5 @@ export class TrajetPage implements OnInit {
     });
   }
 
-  statutClass(s: StatutOffre): string {
-    return s;
-  }
+  statutClass(s: StatutOffre): string { return s; }
 }
