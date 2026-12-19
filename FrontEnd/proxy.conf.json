@@ -9,6 +9,11 @@
     "secure": false,
     "changeOrigin": true
   },
+  "/api/driver-offers": {
+    "target": "http://localhost:8088",
+    "secure": false,
+    "changeOrigin": true
+  },
   "/api": {
     "target": "http://localhost:8086",
     "secure": false,

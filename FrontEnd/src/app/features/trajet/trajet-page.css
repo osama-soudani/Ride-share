@@ -1,0 +1,42 @@
+:host { display: block; }
+
+.create-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.full-width { grid-column: 1 / -1; }
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 800px) {
+  .create-form { grid-template-columns: 1fr; }
+}
+
+.trajet-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.arrow { font-size: 16px; width: 16px; height: 16px; color: #06c167; }
+.driver-label { font-size: .78rem; color: #8fa1b5; margin-top: 2px; }
+.distance { font-size: .75rem; color: #8fa1b5; }
+.low { color: #ff5252; font-weight: 700; }
+.total { color: #8fa1b5; font-size: .85rem; }
+
+/* Status badges */
+.badge { padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+.OUVERTE  { background: #e8f5e9; color: #2e7d32; }
+.COMPLETE { background: #fff3e0; color: #e65100; }
+.EN_COURS { background: #e3f2fd; color: #1565c0; }
+.TERMINEE { background: #f3e5f5; color: #6a1b9a; }
+.ANNULEE  { background: #fce4ec; color: #c62828; }
+
+.empty-cell { text-align: center; padding: 32px; color: #8fa1b5; }
