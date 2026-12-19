@@ -28,6 +28,7 @@ public final class OffreTrajetMapper {
                 o.getId(), o.getIdChauffeur(), o.getIdVehicule(),
                 toDto(o.getOrigine()), toDto(o.getDestination()), toDto(o.getPointRencontre()),
                 o.getHoraireDepart(), o.getPlacesDisponibles(), o.getPrixParPlace(),
+                o.getDistanceKm(), o.getPrixTotal(), o.getPlacesInitiales(),
                 o.isReservationInstantanee(), toDto(o.getPreferences()),
                 o.getDescription(), o.getStatut());
     }

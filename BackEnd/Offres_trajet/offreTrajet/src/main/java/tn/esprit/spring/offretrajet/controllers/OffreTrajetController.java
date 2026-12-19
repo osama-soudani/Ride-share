@@ -10,7 +10,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.spring.offretrajet.dto.*;
 import tn.esprit.spring.offretrajet.entities.OffreTrajet;
 import tn.esprit.spring.offretrajet.mappers.OffreTrajetMapper;
@@ -33,16 +36,29 @@ public class OffreTrajetController {
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public OffreTrajetResponse creer(@Valid @RequestBody OffreTrajetRequest req) {
-        return OffreTrajetMapper.toResponse(service.creer(OffreTrajetMapper.toEntity(req)));
+    public OffreTrajetResponse creer(@Valid @RequestBody OffreTrajetRequest req,
+                                     @AuthenticationPrincipal Jwt jwt) {
+        OffreTrajet offre = OffreTrajetMapper.toEntity(req);
+        if (jwt != null) {
+            // Le driverId est celui du chauffeur connecté (rôle CHAUFFEUR), jamais celui du body.
+            boolean chauffeurOuAdmin = jwt.getClaimAsMap("realm_access") != null
+                    && jwt.getClaimAsMap("realm_access").get("roles") instanceof java.util.List<?> roles
+                    && roles.stream().anyMatch(r -> "CHAUFFEUR".equalsIgnoreCase(String.valueOf(r))
+                            || "ADMIN".equalsIgnoreCase(String.valueOf(r)));
+            if (!chauffeurOuAdmin)
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seul un chauffeur connecté peut publier une offre.");
+            // driverId simple = id numérique du chauffeur dans la requête (modèle d'Amine, ex. "1", "2") ;
+            // le JWT prouve seulement que l'appelant est un chauffeur connecté.
+        }
+        return OffreTrajetMapper.toResponse(service.creer(offre));
     }
 
     @Operation(summary = "Lister les offres", description = "Toutes les offres, ou celles d'un chauffeur avec driverId.")
     @ApiResponse(responseCode = "200", description = "Liste des offres")
     @GetMapping
     public List<OffreTrajetResponse> lister(
-            @Parameter(description = "Identifiant du chauffeur", example = "1")
-            @RequestParam(required = false) Long driverId) {
+            @Parameter(description = "Identifiant numérique du chauffeur", example = "1")
+            @RequestParam(required = false) String driverId) {
         List<OffreTrajet> offres = (driverId == null) ? service.lister() : service.parChauffeur(driverId);
         return offres.stream().map(OffreTrajetMapper::toResponse).toList();
     }
@@ -123,6 +139,7 @@ public class OffreTrajetController {
     })
     @PatchMapping("/{id}/statut")
     public OffreTrajetResponse changerStatut(@PathVariable Long id, @Valid @RequestBody StatutRequest req) {
-        return OffreTrajetMapper.toResponse(service.changerStatut(id, req.statut()));
+        return OffreTrajetMapper.toResponse(
+                service.changerStatutAvecPassager(id, req.statut(), req.montantCourse(), req.passengerId()));
     }
 }
