@@ -167,13 +167,26 @@ public class OffreTrajetService {
     }
 
     @Transactional
-    public OffreTrajet reduirePlaces(Long id, int nombre) {
+    public OffreTrajet reduirePlaces(Long id, int nombre, Long passengerId) {
         OffreTrajet o = trouver(id);
         if (o.getStatut() != StatutOffre.OUVERTE || o.getPlacesDisponibles() < nombre)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Pas assez de places disponibles");
         o.setPlacesDisponibles(o.getPlacesDisponibles() - nombre);
         if (o.getPlacesDisponibles() == 0) o.setStatut(StatutOffre.COMPLETE);
-        return repo.save(o);
+        OffreTrajet saved = repo.save(o);
+
+        // A passenger just booked a seat — create their conversation with the driver
+        if (passengerId != null) {
+            eventPublisher.publishTrajetEnCours(id, o.getIdChauffeur(), passengerId);
+        }
+
+        return saved;
+    }
+
+    // Keep backward-compatible overload
+    @Transactional
+    public OffreTrajet reduirePlaces(Long id, int nombre) {
+        return reduirePlaces(id, nombre, null);
     }
 
     @Transactional
@@ -207,12 +220,11 @@ public class OffreTrajetService {
         o.setStatut(nouveau);
         OffreTrajet saved = repo.save(o);
 
-        // Publish async event to chat-service via RabbitMQ
+        // Publish ANNULEE/TERMINEE system messages to all existing conversations for this trajet
         switch (nouveau) {
-            case EN_COURS -> eventPublisher.publishTrajetEnCours(id, o.getIdChauffeur(), passengerId);
-            case ANNULEE  -> eventPublisher.publishTrajetAnnule(id, o.getIdChauffeur(), passengerId);
-            case TERMINEE -> eventPublisher.publishTrajetTermine(id, o.getIdChauffeur(), passengerId);
-            default -> { /* OUVERTE, COMPLETE — no chat event */ }
+            case ANNULEE  -> eventPublisher.publishTrajetAnnule(id, o.getIdChauffeur(), null);
+            case TERMINEE -> eventPublisher.publishTrajetTermine(id, o.getIdChauffeur(), null);
+            default -> { /* EN_COURS, OUVERTE, COMPLETE — handled at booking time */ }
         }
 
         return saved;

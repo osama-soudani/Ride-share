@@ -126,7 +126,7 @@ public class OffreTrajetController {
     })
     @PatchMapping("/{id}/places")
     public OffreTrajetResponse reduirePlaces(@PathVariable Long id, @Valid @RequestBody PlacesRequest req) {
-        return OffreTrajetMapper.toResponse(service.reduirePlaces(id, req.nombre()));
+        return OffreTrajetMapper.toResponse(service.reduirePlaces(id, req.nombre(), req.passengerId()));
     }
 
     @Operation(summary = "Changer le statut d'une offre",
