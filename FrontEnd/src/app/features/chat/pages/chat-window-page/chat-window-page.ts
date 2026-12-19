@@ -12,6 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -21,6 +22,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../../../../core/utils/api-error';
+import { ConfirmDialog } from '../../../../shared/confirm-dialog/confirm-dialog';
 import { ChatService } from '../../services/chat.service';
 import { Conversation, Message } from '../../models/chat.model';
 
@@ -31,7 +33,7 @@ import { Conversation, Message } from '../../models/chat.model';
   imports: [
     DatePipe, FormsModule,
     MatCardModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule,
+    MatDialogModule, MatFormFieldModule, MatInputModule,
     MatProgressSpinnerModule, MatTooltipModule,
   ],
 })
@@ -42,6 +44,7 @@ export class ChatWindowPage implements OnInit, OnDestroy, AfterViewChecked {
   private router      = inject(Router);
   private chatService = inject(ChatService);
   private snack       = inject(MatSnackBar);
+  private dialog      = inject(MatDialog);
 
   conversation   = signal<Conversation | null>(null);
   messages       = signal<Message[]>([]);
@@ -51,11 +54,14 @@ export class ChatWindowPage implements OnInit, OnDestroy, AfterViewChecked {
   newContent     = '';
   unreadCount    = signal(0);
 
+  /** ID of the message currently being edited (null = not editing). */
+  editingId      = signal<number | null>(null);
+  editContent    = '';
+
   private wsSub?: Subscription;
   private shouldScroll = false;
   private conversationId!: number;
 
-  /** Numeric chat ID: Keycloak sub when numeric, else the demo override. */
   get myId(): number {
     return this.chatService.myId;
   }
@@ -100,13 +106,11 @@ export class ChatWindowPage implements OnInit, OnDestroy, AfterViewChecked {
     this.wsSub = this.chatService
       .connectToConversation(this.conversationId)
       .subscribe((msg) => {
-        // Only append if not already in the list (avoid duplicate from REST fallback)
         const exists = this.messages().some((m) => m.id === msg.id);
         if (!exists) {
           this.messages.update((prev) => [...prev, msg]);
           this.shouldScroll = true;
         }
-        // Auto-mark as read when receiving a message from the other person
         if (msg.senderId !== this.myId) {
           this.markRead();
           this.refreshUnread();
@@ -123,11 +127,10 @@ export class ChatWindowPage implements OnInit, OnDestroy, AfterViewChecked {
       senderId: this.myId,
       content,
     });
-    // Optimistic UI: add immediately, WS echo will confirm
     this.messages.update((prev) => [
       ...prev,
       {
-        id: -Date.now(),       // temp negative ID until server echo arrives
+        id: -Date.now(),
         conversationId: this.conversationId,
         senderId: this.myId,
         content,
@@ -161,6 +164,52 @@ export class ChatWindowPage implements OnInit, OnDestroy, AfterViewChecked {
 
   isMine(msg: Message): boolean {
     return msg.senderId === this.myId;
+  }
+
+  startEdit(msg: Message): void {
+    this.editingId.set(msg.id);
+    this.editContent = msg.content;
+  }
+
+  cancelEdit(): void {
+    this.editingId.set(null);
+    this.editContent = '';
+  }
+
+  saveEdit(msg: Message): void {
+    const content = this.editContent.trim();
+    if (!content) return;
+    this.chatService.updateMessage(msg.id, this.myId, content).subscribe({
+      next: (updated) => {
+        this.messages.update((prev) =>
+          prev.map((m) => (m.id === updated.id ? updated : m))
+        );
+        this.cancelEdit();
+        this.snack.open('Message modifié', undefined, { duration: 2000 });
+      },
+      error: (e) => this.snack.open(apiErrorMessage(e), 'OK', { duration: 4000 }),
+    });
+  }
+
+  deleteMsg(msg: Message): void {
+    const ref = this.dialog.open(ConfirmDialog, {
+      data: {
+        title: 'Supprimer le message',
+        message: 'Ce message sera supprimé définitivement. Cette action est irréversible.',
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Annuler',
+      },
+    });
+    ref.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) return;
+      this.chatService.deleteMessage(msg.id, this.myId).subscribe({
+        next: () => {
+          this.messages.update((prev) => prev.filter((m) => m.id !== msg.id));
+          this.snack.open('Message supprimé', undefined, { duration: 2000 });
+        },
+        error: (e) => this.snack.open(apiErrorMessage(e), 'OK', { duration: 4000 }),
+      });
+    });
   }
 
   partnerLabel(): string {

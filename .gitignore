@@ -1,9 +1,6 @@
 HELP.md
 target/
-<<<<<<< HEAD
-.idea/
 FrontEnd/keycloak/keycloak-*/
-=======
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -35,4 +32,3 @@ build/
 
 ### VS Code ###
 .vscode/
->>>>>>> origin/ines-ghribi
